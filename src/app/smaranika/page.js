@@ -10,13 +10,13 @@ const GOOGLE_SHEET_EDIT_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAc
 const FORM_RESPONSES_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/edit#gid=885182989';
 const FORM_URL = 'https://forms.gle/EB5DWj56avu6H58r5';
 
-// গুগল ড্রাইভ লিংককে স্বয়ংক্রিয়ভাবে সরাসরি ছবিতে রূপান্তর করার ফাংশন
-const formatImageUrl = (url) => {
+// গুগল ড্রাইভ লিংককে স্বয়ংক্রিয়ভাবে সরাসরি ছবিতে রূপান্তর করার ফাংশন (গ্রিড ও বড় পপআপের জন্য আলাদা সাইজ)
+const formatImageUrl = (url, size = 'w450') => {
   if (!url) return '';
   const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
   const match = url.match(driveRegex);
   if (match && match[1]) {
-    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w800`;
+    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=${size}`;
   }
   return url;
 };
@@ -161,11 +161,19 @@ export default function SmaranikaPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
-  const fetchSmaranikaData = async () => {
+  // forceFresh = true হলে (রিফ্রেশ বাটনে চাপলে) নতুন টাইমস্ট্যাম্প দিয়ে ফ্রেশ ডেটা আনে, নইলে ক্যাশ ব্যবহার করে
+  const fetchSmaranikaData = async (forceFresh = false) => {
     setIsLoading(true);
     setIsError(false);
     try {
-      const response = await fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' });
+      const url = forceFresh
+        ? `${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`
+        : GOOGLE_SHEET_CSV_URL;
+
+      const response = await fetch(
+        url,
+        forceFresh ? { cache: 'no-store' } : { cache: 'default' }
+      );
       if (!response.ok) throw new Error('Sheet fetch failed');
       const csvText = await response.text();
 
@@ -175,6 +183,7 @@ export default function SmaranikaPage() {
       for (let i = 1; i < rows.length; i++) {
         const cols = rows[i];
         if (cols.length >= 2 && cols[0]) {
+          const rawPhoto = cols[3] || '';
           const numYr = getNumericYear(cols[2], cols[1]);
           parsed.push({
             id: i,
@@ -182,7 +191,8 @@ export default function SmaranikaPage() {
             name: cols[0],
             date: cols[1] || 'তারিখ জানা নেই',
             year: numYr ? String(numYr) : (cols[2] ? toEnglishDigits(cols[2]).trim() : ''),
-            photoUrl: formatImageUrl(cols[3] || ''),
+            photoUrl: formatImageUrl(rawPhoto, 'w450'),
+            fullPhotoUrl: formatImageUrl(rawPhoto, 'w1200'),
             details: cols[4] || '',
           });
         }
@@ -206,7 +216,7 @@ export default function SmaranikaPage() {
     if (sessionStorage.getItem('nmp_is_admin') === 'true') {
       setIsAdmin(true);
     }
-    fetchSmaranikaData();
+    fetchSmaranikaData(false);
 
     try {
       const savedDiyas = localStorage.getItem('lit_diyas_status');
@@ -302,7 +312,7 @@ export default function SmaranikaPage() {
             )}
 
             <button
-              onClick={fetchSmaranikaData}
+              onClick={() => fetchSmaranikaData(true)}
               disabled={isLoading}
               title="নতুন তথ্য লোড করতে ক্লিক করুন"
               className="text-xs bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
@@ -450,6 +460,8 @@ export default function SmaranikaPage() {
                         <img
                           src={soul.photoUrl}
                           alt={soul.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover rounded-full"
                           onError={() => setFailedPhotos((prev) => ({ ...prev, [soul.key]: true }))}
                         />
@@ -507,9 +519,19 @@ export default function SmaranikaPage() {
             <div className="h-1.5 bg-gradient-to-r from-amber-400 via-amber-600 to-amber-400" />
             <div className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-100">
-                <h3 className="text-lg font-extrabold text-stone-900">
-                  {selectedSoul.name}
-                </h3>
+                <div className="flex items-center gap-3 min-w-0">
+                  {selectedSoul.fullPhotoUrl && !failedPhotos[selectedSoul.key] && (
+                    <img
+                      src={selectedSoul.fullPhotoUrl}
+                      alt={selectedSoul.name}
+                      decoding="async"
+                      className="w-12 h-12 rounded-full object-cover border border-amber-300 shrink-0"
+                    />
+                  )}
+                  <h3 className="text-lg font-extrabold text-stone-900 truncate">
+                    {selectedSoul.name}
+                  </h3>
+                </div>
                 <button
                   onClick={() => setSelectedSoul(null)}
                   className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm flex items-center justify-center shrink-0 transition cursor-pointer"

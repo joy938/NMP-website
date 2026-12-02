@@ -4,12 +4,14 @@ import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import Loader from '@/components/Loader';
 
-const formatImageUrl = (url, size = 'w600') => {
+// গুগল ড্রাইভ লিংককে সরাসরি ছবির সার্ভারের (lh3) লিংকে বদলায়, মাঝের redirect ধাপ থাকে না
+// পুরনো thumbnail লিংকও (ক্যাশে থাকা) এই রেজেক্সে ধরা পড়ে
+const formatImageUrl = (url, size = 'w400') => {
   if (!url) return '';
-  const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
+  const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|thumbnail\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
   const match = url.match(driveRegex);
   if (match && match[1]) {
-    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=${size}`;
+    return `https://lh3.googleusercontent.com/d/${match[1]}=${size}`;
   }
   return url;
 };
@@ -18,6 +20,8 @@ const toBanglaDigits = (num) => {
   const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return String(num).replace(/\d/g, (d) => bn[d]);
 };
+
+const INITIAL_VISIBLE_COUNT = 12;
 
 export default function GalleryPage() {
   const ADMIN_PIN = '0000';
@@ -28,6 +32,9 @@ export default function GalleryPage() {
   const PHOTO_UPLOAD_FORM_URL = 'https://forms.gle/9uzx4Vxryax699wVA';
 
   const [selectedAlbum, setSelectedAlbum] = useState('সব ছবি');
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
+  const [loadedMap, setLoadedMap] = useState({});
+
   const [selectedImage, setSelectedImage] = useState(null);
   const [touchStartX, setTouchStartX] = useState(null);
   const [isZoomed, setIsZoomed] = useState(false);
@@ -64,7 +71,7 @@ export default function GalleryPage() {
           if (cols.length >= 2 && cols[1]) {
             parsedFormPhotos.push({
               id: `form-${i}`,
-              imageUrl: formatImageUrl(cols[1], 'w600'),
+              imageUrl: formatImageUrl(cols[1], 'w400'),
               fullImageUrl: formatImageUrl(cols[1], 'w1200'),
               caption: cols[2] || 'পূজার স্মৃতি',
               album: cols[3] ? cols[3].trim() : 'সাধারণ',
@@ -89,7 +96,7 @@ export default function GalleryPage() {
         if (cols.length >= 2 && cols[0]) {
           parsedMainPhotos.push({
             id: `main-${i}`,
-            imageUrl: formatImageUrl(cols[0], 'w600'),
+            imageUrl: formatImageUrl(cols[0], 'w400'),
             fullImageUrl: formatImageUrl(cols[0], 'w1200'),
             caption: cols[1] || 'পূজার স্মৃতি',
             album: cols[2] ? cols[2].trim() : 'সাধারণ',
@@ -122,7 +129,13 @@ export default function GalleryPage() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setPhotos(parsed);
+          // পুরনো ক্যাশে থাকা লিংকও নতুন দ্রুত (lh3) ফরম্যাটে বদলে নেওয়া হচ্ছে
+          const normalized = parsed.map((item) => ({
+            ...item,
+            imageUrl: formatImageUrl(item.imageUrl, 'w400'),
+            fullImageUrl: formatImageUrl(item.fullImageUrl || item.imageUrl, 'w1200'),
+          }));
+          setPhotos(normalized);
           setIsLoading(false);
           hasCache = true;
         }
@@ -131,6 +144,11 @@ export default function GalleryPage() {
 
     fetchGalleryData(hasCache);
   }, []);
+
+  const handleAlbumChange = (album) => {
+    setSelectedAlbum(album);
+    setVisibleCount(INITIAL_VISIBLE_COUNT);
+  };
 
   const handleAdminLogin = (e) => {
     e.preventDefault();
@@ -157,9 +175,22 @@ export default function GalleryPage() {
     (p) => selectedAlbum === 'সব ছবি' || p.album === selectedAlbum
   );
 
+  const visiblePhotos = filteredPhotos.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredPhotos.length;
+
   const currentIndex = selectedImage
     ? filteredPhotos.findIndex((p) => p.id === selectedImage.id)
     : -1;
+
+  // লাইটবক্স খোলা থাকলে পরের ছবিটি ব্যাকগ্রাউন্ডে প্রিলোড করা
+  useEffect(() => {
+    if (currentIndex === -1 || filteredPhotos.length <= 1) return;
+    const nextPhoto = filteredPhotos[(currentIndex + 1) % filteredPhotos.length];
+    if (nextPhoto?.fullImageUrl) {
+      const preload = new window.Image();
+      preload.src = nextPhoto.fullImageUrl;
+    }
+  }, [currentIndex, filteredPhotos]);
 
   const closeLightbox = () => {
     setSelectedImage(null);
@@ -240,7 +271,7 @@ export default function GalleryPage() {
                 </a>
                 <button
                   onClick={handleAdminLogout}
-                  className="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-full"
+                  className="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-full cursor-pointer"
                 >
                   লগআউট
                 </button>
@@ -248,7 +279,7 @@ export default function GalleryPage() {
             ) : (
               <button
                 onClick={() => setShowPinModal(true)}
-                className="text-xs text-red-700 hover:text-red-900 bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-full font-semibold transition"
+                className="text-xs text-red-700 hover:text-red-900 bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-full font-semibold transition cursor-pointer"
               >
                 🔒 অ্যাডমিন
               </button>
@@ -258,7 +289,7 @@ export default function GalleryPage() {
               onClick={() => fetchGalleryData(false)}
               disabled={isLoading}
               title="নতুন ছবি লোড করতে ক্লিক করুন"
-              className="text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1"
+              className="text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
             >
               <span className={isLoading ? 'animate-spin' : ''}>🔄</span> {isLoading ? 'লোড...' : 'রিফ্রেশ'}
             </button>
@@ -292,8 +323,8 @@ export default function GalleryPage() {
             return (
               <button
                 key={album}
-                onClick={() => setSelectedAlbum(album)}
-                className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition shadow-xs shrink-0 whitespace-nowrap ${
+                onClick={() => handleAlbumChange(album)}
+                className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
                   isActive
                     ? 'bg-red-700 text-white shadow-md'
                     : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
@@ -319,52 +350,82 @@ export default function GalleryPage() {
             এই অ্যালবামে কোনো ছবি নেই।
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {filteredPhotos.map((photo) => (
-              <div
-                key={photo.id}
-                onClick={() => {
-                  setIsZoomed(false);
-                  setSelectedImage(photo);
-                }}
-                className="bg-white rounded-3xl overflow-hidden border border-gray-200/80 shadow-md hover:shadow-2xl transition duration-300 group cursor-pointer flex flex-col justify-between"
-              >
-                <div className="relative h-56 md:h-64 overflow-hidden bg-gray-100 flex items-center justify-center">
-                  <img
-                    src={photo.imageUrl}
-                    alt={photo.caption}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                    loading="lazy"
-                  />
-                  <span className="absolute top-3 left-3 bg-black/60 backdrop-blur-xs text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
-                    {photo.album}
-                  </span>
-                  {newPhotoIds.has(photo.id) && (
-                    <span className="absolute top-3 right-3 bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-md">
-                      ✨ নতুন
-                    </span>
-                  )}
-                  <span
-                    className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-white text-sm flex items-center justify-center shadow-md group-hover:bg-red-700/85 group-hover:scale-110 transition duration-200"
-                    title="বড় করে দেখুন"
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              {visiblePhotos.map((photo, idx) => {
+                const isImgLoaded = !!loadedMap[photo.id];
+                return (
+                  <div
+                    key={photo.id}
+                    onClick={() => {
+                      setIsZoomed(false);
+                      setSelectedImage(photo);
+                    }}
+                    className="bg-white rounded-3xl overflow-hidden border border-gray-200/80 shadow-md hover:shadow-2xl transition duration-300 group cursor-pointer flex flex-col justify-between"
                   >
-                    ⤢
-                  </span>
-                </div>
+                    <div className="relative h-56 md:h-64 overflow-hidden bg-stone-200/70 flex items-center justify-center">
+                      {!isImgLoaded && (
+                        <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-stone-200 via-stone-100 to-stone-200 flex items-center justify-center">
+                          <span className="text-2xl opacity-40">🖼️</span>
+                        </div>
+                      )}
+                      <img
+                        src={photo.imageUrl}
+                        alt={photo.caption}
+                        loading={idx < 6 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        onLoad={() => setLoadedMap((prev) => ({ ...prev, [photo.id]: true }))}
+                        onError={() => setLoadedMap((prev) => ({ ...prev, [photo.id]: true }))}
+                        className={`w-full h-full object-cover group-hover:scale-105 transition duration-500 ${
+                          isImgLoaded ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                      <span className="absolute top-3 left-3 bg-black/60 backdrop-blur-xs text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
+                        {photo.album}
+                      </span>
+                      {newPhotoIds.has(photo.id) && (
+                        <span className="absolute top-3 right-3 bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-md">
+                          ✨ নতুন
+                        </span>
+                      )}
+                      <span
+                        className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-white text-sm flex items-center justify-center shadow-md group-hover:bg-red-700/85 group-hover:scale-110 transition duration-200"
+                        title="বড় করে দেখুন"
+                      >
+                        ⤢
+                      </span>
+                    </div>
 
-                <div className="p-4">
-                  <h3 className="font-bold text-sm text-gray-800 line-clamp-2">
-                    {photo.caption}
-                  </h3>
-                  {photo.credit && (
-                    <p className="text-[11px] text-gray-500 font-medium mt-1">
-                      📷 সৌজন্যে: {photo.credit}
-                    </p>
-                  )}
-                </div>
+                    <div className="p-4">
+                      <h3 className="font-bold text-sm text-gray-800 line-clamp-2">
+                        {photo.caption}
+                      </h3>
+                      {photo.credit && (
+                        <p className="text-[11px] text-gray-500 font-medium mt-1">
+                          📷 সৌজন্যে: {photo.credit}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {hasMore && (
+              <div className="mt-8 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + INITIAL_VISIBLE_COUNT)}
+                  className="inline-flex items-center gap-2 bg-white hover:bg-red-50 text-red-700 border border-red-200 font-bold text-xs sm:text-sm px-6 py-2.5 rounded-full shadow-sm transition cursor-pointer"
+                >
+                  <span>আরও ছবি দেখুন</span>
+                  <span className="text-xs text-gray-500">
+                    ({toBanglaDigits(visiblePhotos.length)} / {toBanglaDigits(filteredPhotos.length)})
+                  </span>
+                </button>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
 
       </div>
@@ -419,6 +480,7 @@ export default function GalleryPage() {
               <img
                 src={selectedImage.fullImageUrl || selectedImage.imageUrl}
                 alt={selectedImage.caption}
+                decoding="async"
                 onClick={handleImageTap}
                 className={
                   isZoomed
@@ -481,13 +543,13 @@ export default function GalleryPage() {
                 <button
                   type="button"
                   onClick={() => { setShowPinModal(false); setPinError(''); setPinInput(''); }}
-                  className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg"
+                  className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg"
+                  className="px-4 py-2 text-sm bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg cursor-pointer"
                 >
                   প্রবেশ করুন
                 </button>

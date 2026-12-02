@@ -23,6 +23,12 @@ export const metadata = {
     description: "পূজার সময়সূচী, প্রণামী, মাসিক চাঁদা ও খরচের লাইভ হিসাব দেখুন এক ক্লিকেই!",
     url: "https://nmp-website.netlify.app",
     siteName: "নবীন মহাজন পাড়া",
+    images: [
+      {
+        url: "/logo.png",
+        alt: "নবীন মহাজন পাড়া লোগো",
+      },
+    ],
     locale: "bn_BD",
     type: "website",
   },
