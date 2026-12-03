@@ -1,21 +1,23 @@
-import Link from 'next/link';
 import Navbar from '../components/Navbar';
 import Banner from '../components/Banner';
 import UpcomingPuja from '../components/UpcomingPuja';
+import TodaySmaranikaCard from '../components/TodaySmaranikaCard';
 
 export default function Home() {
   const FACEBOOK_GROUP_LINK = "https://www.facebook.com/share/g/18qkaaH1Nw/";
   const MESSENGER_GROUP_LINK = "https://m.me/j/YEaDiAW7fWW_VYHH";
   const WHATSAPP_GROUP_LINK = "https://chat.whatsapp.com/BvN5tcgY2rW2Xl2kmem1Tl";
+  const FEEDBACK_FORM_LINK = "https://forms.gle/ecekat2Lqb7kVv3ZA";
 
   return (
-    <div className="pb-20 md:pb-0">
+    <div>
       <Navbar />
       <Banner />
       <UpcomingPuja />
+      <TodaySmaranikaCard />
 
       {/* পাড়ার সামাজিক যোগাযোগ সেকশন */}
-      <section className="max-w-4xl mx-auto px-4 py-8">
+      <section className="max-w-4xl mx-auto px-4 pt-8 pb-4">
         <div className="bg-white border border-gray-200 rounded-3xl p-6 md:p-8 shadow-sm text-center">
           <span className="text-2xl block mb-2">🤝</span>
           <h3 className="text-xl md:text-2xl font-bold text-gray-800">
@@ -56,49 +58,28 @@ export default function Home() {
         </div>
       </section>
 
-      {/* মোবাইল ইউজারদের জন্য ফিক্সড বটম নেভিগেশন বার (৫টি অপশন) */}
-      <nav
-        aria-label="Mobile Quick Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 px-1 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
-      >
-        <div className="grid grid-cols-5 gap-0.5 max-w-md mx-auto">
-          <Link
-            href="/"
-            className="flex flex-col items-center justify-center py-1 rounded-xl text-red-800 bg-amber-50 font-bold"
-          >
-            <span className="text-base leading-none">🏠</span>
-            <span className="text-[10px] mt-1 tracking-tight">হোম</span>
-          </Link>
-          <Link
-            href="/pronami"
-            className="flex flex-col items-center justify-center py-1 rounded-xl text-stone-600 hover:text-red-800 active:bg-stone-100 font-medium"
-          >
-            <span className="text-base leading-none">🪙</span>
-            <span className="text-[10px] mt-1 tracking-tight">প্রণামী</span>
-          </Link>
-          <Link
-            href="/expenses"
-            className="flex flex-col items-center justify-center py-1 rounded-xl text-stone-600 hover:text-red-800 active:bg-stone-100 font-medium"
-          >
-            <span className="text-base leading-none">🧾</span>
-            <span className="text-[10px] mt-1 tracking-tight">খরচ</span>
-          </Link>
-          <Link
-            href="/sangha"
-            className="flex flex-col items-center justify-center py-1 rounded-xl text-stone-600 hover:text-red-800 active:bg-stone-100 font-medium"
-          >
-            <span className="text-base leading-none">🤝</span>
-            <span className="text-[10px] mt-1 tracking-tight">সংঘ</span>
-          </Link>
-          <Link
-            href="/gallery"
-            className="flex flex-col items-center justify-center py-1 rounded-xl text-stone-600 hover:text-red-800 active:bg-stone-100 font-medium"
-          >
-            <span className="text-base leading-none">📸</span>
-            <span className="text-[10px] mt-1 tracking-tight">গ্যালারি</span>
-          </Link>
+      {/* তথ্য সংশোধন ও পরামর্শ বক্স */}
+      <section className="max-w-4xl mx-auto px-4 py-4">
+        <div className="bg-amber-50/90 border border-amber-200 rounded-3xl p-5 md:p-7 shadow-sm text-center">
+          <span className="text-2xl block mb-1.5">💬</span>
+          <h3 className="text-lg md:text-xl font-bold text-red-800">
+            তথ্য সংশোধন ও পরামর্শ
+          </h3>
+          <p className="text-xs md:text-sm text-amber-900/80 mt-1 max-w-lg mx-auto">
+            প্রণামী বা চাঁদার হিসাবে কোনো ভুল চোখে পড়লে, নামের বানান ঠিক করতে চাইলে কিংবা পূজা ও পাড়ার উন্নয়ন নিয়ে কোনো পরামর্শ থাকলে সরাসরি আমাদের জানান।
+          </p>
+          <div className="mt-4">
+            <a
+              href={FEEDBACK_FORM_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white text-xs md:text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition"
+            >
+              <span>✍️</span> বার্তা / মতামত পাঠান
+            </a>
+          </div>
         </div>
-      </nav>
+      </section>
     </div>
   );
 }

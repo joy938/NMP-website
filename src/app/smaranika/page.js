@@ -10,13 +10,13 @@ const GOOGLE_SHEET_EDIT_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAc
 const FORM_RESPONSES_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/edit#gid=885182989';
 const FORM_URL = 'https://forms.gle/EB5DWj56avu6H58r5';
 
-// গুগল ড্রাইভ লিংককে স্বয়ংক্রিয়ভাবে সরাসরি ছবিতে রূপান্তর করার ফাংশন (গ্রিড ও বড় পপআপের জন্য আলাদা সাইজ)
-const formatImageUrl = (url, size = 'w450') => {
+// গুগল ড্রাইভ লিংককে স্বয়ংক্রিয়ভাবে সরাসরি ছবিতে রূপান্তর করার ফাংশন
+const formatImageUrl = (url) => {
   if (!url) return '';
   const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
   const match = url.match(driveRegex);
   if (match && match[1]) {
-    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=${size}`;
+    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w800`;
   }
   return url;
 };
@@ -161,19 +161,11 @@ export default function SmaranikaPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
-  // forceFresh = true হলে (রিফ্রেশ বাটনে চাপলে) নতুন টাইমস্ট্যাম্প দিয়ে ফ্রেশ ডেটা আনে, নইলে ক্যাশ ব্যবহার করে
-  const fetchSmaranikaData = async (forceFresh = false) => {
+  const fetchSmaranikaData = async () => {
     setIsLoading(true);
     setIsError(false);
     try {
-      const url = forceFresh
-        ? `${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`
-        : GOOGLE_SHEET_CSV_URL;
-
-      const response = await fetch(
-        url,
-        forceFresh ? { cache: 'no-store' } : { cache: 'default' }
-      );
+      const response = await fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) throw new Error('Sheet fetch failed');
       const csvText = await response.text();
 
@@ -183,7 +175,6 @@ export default function SmaranikaPage() {
       for (let i = 1; i < rows.length; i++) {
         const cols = rows[i];
         if (cols.length >= 2 && cols[0]) {
-          const rawPhoto = cols[3] || '';
           const numYr = getNumericYear(cols[2], cols[1]);
           parsed.push({
             id: i,
@@ -191,8 +182,7 @@ export default function SmaranikaPage() {
             name: cols[0],
             date: cols[1] || 'তারিখ জানা নেই',
             year: numYr ? String(numYr) : (cols[2] ? toEnglishDigits(cols[2]).trim() : ''),
-            photoUrl: formatImageUrl(rawPhoto, 'w450'),
-            fullPhotoUrl: formatImageUrl(rawPhoto, 'w1200'),
+            photoUrl: formatImageUrl(cols[3] || ''),
             details: cols[4] || '',
           });
         }
@@ -216,7 +206,7 @@ export default function SmaranikaPage() {
     if (sessionStorage.getItem('nmp_is_admin') === 'true') {
       setIsAdmin(true);
     }
-    fetchSmaranikaData(false);
+    fetchSmaranikaData();
 
     try {
       const savedDiyas = localStorage.getItem('lit_diyas_status');
@@ -268,10 +258,10 @@ export default function SmaranikaPage() {
     <main className="min-h-screen bg-stone-50 text-gray-800">
       <Navbar />
 
-      <div className="max-w-5xl mx-auto py-8 px-4">
+      <div className="max-w-5xl mx-auto py-4 md:py-8 px-4">
         
         {/* টপ বার */}
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-4 md:mb-6">
           <Link href="/" className="inline-flex items-center text-amber-800 hover:text-amber-950 font-medium text-sm">
             ← হোমে ফিরে যান
           </Link>
@@ -312,7 +302,7 @@ export default function SmaranikaPage() {
             )}
 
             <button
-              onClick={() => fetchSmaranikaData(true)}
+              onClick={fetchSmaranikaData}
               disabled={isLoading}
               title="নতুন তথ্য লোড করতে ক্লিক করুন"
               className="text-xs bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
@@ -322,27 +312,29 @@ export default function SmaranikaPage() {
           </div>
         </div>
 
-        {/* হেডার ব্যানার */}
-        <div className="bg-gradient-to-b from-stone-800 to-stone-900 text-white p-7 md:p-10 rounded-3xl shadow-xl mb-8 text-center border-t-4 border-amber-500 relative overflow-hidden">
-          <span className="text-3xl block mb-2">🪔</span>
-          <h1 className="text-3xl md:text-5xl font-black text-amber-100 tracking-wide">
-            স্মরণিকা
-          </h1>
-          <p className="text-amber-200/90 text-sm md:text-base mt-2 font-medium">
+        {/* হেডার ব্যানার (মোবাইলে কম্প্যাক্ট) */}
+        <div className="bg-gradient-to-b from-stone-800 to-stone-900 text-white px-4 py-4 sm:p-6 md:p-9 rounded-2xl md:rounded-3xl shadow-xl mb-5 md:mb-8 text-center border-t-4 border-amber-500 relative overflow-hidden">
+          <div className="flex items-center justify-center gap-2 md:block">
+            <span className="text-2xl md:text-3xl md:block md:mb-2">🪔</span>
+            <h1 className="text-2xl sm:text-3xl md:text-5xl font-black text-amber-100 tracking-wide">
+              স্মরণিকা
+            </h1>
+          </div>
+          <p className="text-amber-200/90 text-xs sm:text-sm md:text-base mt-1.5 font-medium">
             স্মৃতিপটে অম্লান — যাঁদের স্নেহ, আদর্শ ও স্মৃতি আমাদের হৃদয়ে চিরভাস্বর
           </p>
-          <div className="mt-4 pt-3 border-t border-stone-700/60 max-w-lg mx-auto">
-            <p className="text-stone-300 text-xs italic">
+          <div className="mt-2.5 md:mt-4 pt-2 md:pt-3 border-t border-stone-700/60 max-w-lg mx-auto">
+            <p className="text-stone-300 text-[11px] md:text-xs italic">
               “ওঁ দিব্যান্ লোকান্ স গচ্ছতু — পরলোকগত সকল পূণ্য আত্মার চিরশান্তি কামনা করি।”
             </p>
           </div>
 
-          <div className="mt-5">
+          <div className="mt-3 md:mt-5">
             <a
               href={FORM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-amber-100 hover:bg-white text-stone-900 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md transition hover:scale-105"
+              className="inline-flex items-center gap-1.5 bg-amber-100 hover:bg-white text-stone-900 px-4 py-2 md:px-5 md:py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md transition hover:scale-105"
             >
               <span>🕊️</span> স্মরণিকায় তথ্য যোগ করুন
             </a>
@@ -350,7 +342,7 @@ export default function SmaranikaPage() {
         </div>
 
         {/* ফিল্টার ও সার্চ বার */}
-        <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-4 mb-8">
+        <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-3.5 md:p-4 mb-6 md:mb-8">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
             
             {/* বছর নির্বাচন */}
@@ -460,8 +452,6 @@ export default function SmaranikaPage() {
                         <img
                           src={soul.photoUrl}
                           alt={soul.name}
-                          loading="lazy"
-                          decoding="async"
                           className="w-full h-full object-cover rounded-full"
                           onError={() => setFailedPhotos((prev) => ({ ...prev, [soul.key]: true }))}
                         />
@@ -519,19 +509,9 @@ export default function SmaranikaPage() {
             <div className="h-1.5 bg-gradient-to-r from-amber-400 via-amber-600 to-amber-400" />
             <div className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-stone-100">
-                <div className="flex items-center gap-3 min-w-0">
-                  {selectedSoul.fullPhotoUrl && !failedPhotos[selectedSoul.key] && (
-                    <img
-                      src={selectedSoul.fullPhotoUrl}
-                      alt={selectedSoul.name}
-                      decoding="async"
-                      className="w-12 h-12 rounded-full object-cover border border-amber-300 shrink-0"
-                    />
-                  )}
-                  <h3 className="text-lg font-extrabold text-stone-900 truncate">
-                    {selectedSoul.name}
-                  </h3>
-                </div>
+                <h3 className="text-lg font-extrabold text-stone-900">
+                  {selectedSoul.name}
+                </h3>
                 <button
                   onClick={() => setSelectedSoul(null)}
                   className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm flex items-center justify-center shrink-0 transition cursor-pointer"
