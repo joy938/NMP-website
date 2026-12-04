@@ -343,13 +343,14 @@ export default function SanghaPage() {
             </div>
           </div>
 
+          {/* সামারি কার্ড (ফিনটেক টপ অ্যাকসেন্ট বর্ডার) */}
           <div className="grid grid-cols-2 gap-3 mb-6">
-            <div className="bg-green-50 border border-green-200 rounded-xl p-3 text-center">
+            <div className="bg-green-50 border border-green-200 border-t-4 border-t-green-600 rounded-xl p-3 text-center shadow-xs">
               <div className="text-xs text-green-700 font-semibold">{selectedMonth} {selectedYear} আদায়</div>
               <div className="text-xl font-bold text-green-800 mt-1">{paidCount * 50} ৳</div>
               <div className="text-[11px] text-green-600">{paidCount} জন পরিশোধ করেছেন</div>
             </div>
-            <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
+            <div className="bg-red-50 border border-red-200 border-t-4 border-t-red-600 rounded-xl p-3 text-center shadow-xs">
               <div className="text-xs text-red-700 font-semibold">{selectedMonth} {selectedYear} বাকি</div>
               <div className="text-xl font-bold text-red-800 mt-1">{dueCount * 50} ৳</div>
               <div className="text-[11px] text-red-600">{dueCount} জনের বাকি</div>
@@ -440,7 +441,7 @@ export default function SanghaPage() {
         </div>
       </div>
 
-      {/* সদস্যের ১২ মাসের হিসাব মডাল */}
+      {/* সদস্যের ১২ মাসের হিসাব মডাল (প্রোফাইল ব্যাজসহ) */}
       {selectedMember && (
         <div
           onClick={() => setSelectedMember(null)}
@@ -451,9 +452,14 @@ export default function SanghaPage() {
             className="bg-white rounded-2xl p-5 max-w-md w-full shadow-2xl border border-orange-100"
           >
             <div className="flex items-start justify-between gap-2 pb-3 border-b">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-gray-800">{selectedMember}</h3>
-                <p className="text-xs text-gray-500">{selectedYear} সালের ১২ মাসের চাঁদার হিসাব</p>
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-base shrink-0">
+                  👤
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-gray-800 leading-tight">{selectedMember}</h3>
+                  <p className="text-xs text-gray-500">{selectedYear} সালের ১২ মাসের চাঁদার হিসাব</p>
+                </div>
               </div>
               <button
                 onClick={() => setSelectedMember(null)}

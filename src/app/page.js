@@ -32,7 +32,7 @@ export default function Home() {
               href={FACEBOOK_GROUP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs md:text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2"
+              className="bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs md:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 flex items-center gap-2"
             >
               <span>👥</span> ফেসবুক গ্রুপ
             </a>
@@ -41,7 +41,7 @@ export default function Home() {
               href={MESSENGER_GROUP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-[#0084FF] hover:bg-[#0073e6] text-white text-xs md:text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2"
+              className="bg-[#0084FF] hover:bg-[#0073e6] text-white text-xs md:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-sky-500/30 hover:shadow-lg hover:shadow-sky-500/40 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 flex items-center gap-2"
             >
               <span>⚡</span> মেসেঞ্জার গ্রুপ
             </a>
@@ -50,7 +50,7 @@ export default function Home() {
               href={WHATSAPP_GROUP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs md:text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2"
+              className="bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs md:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-green-500/30 hover:shadow-lg hover:shadow-green-500/40 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 flex items-center gap-2"
             >
               <span>💬</span> হোয়াটসঅ্যাপ গ্রুপ
             </a>
@@ -73,7 +73,7 @@ export default function Home() {
               href={FEEDBACK_FORM_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white text-xs md:text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition"
+              className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white text-xs md:text-sm font-bold px-5 py-2.5 rounded-xl shadow-md shadow-red-700/25 hover:-translate-y-0.5 active:scale-95 transition-all duration-200"
             >
               <span>✍️</span> বার্তা / মতামত পাঠান
             </a>

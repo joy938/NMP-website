@@ -106,15 +106,31 @@ export default function Banner() {
   return (
     <>
       {specialNotice && (
-        <div className="bg-amber-300 text-red-950 border-b border-amber-400 py-1.5 overflow-hidden shadow-xs">
-          <div className="whitespace-nowrap inline-block font-bold text-xs sm:text-sm animate-notice-scroll">
-            📢 {specialNotice}
+        <div className="bg-amber-300/95 backdrop-blur-xs text-red-950 border-b border-amber-400 py-1.5 px-2.5 overflow-hidden shadow-xs flex items-center gap-2">
+          <span className="shrink-0 z-10 inline-flex items-center gap-1 bg-red-700 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs">
+            <span className="w-1.5 h-1.5 bg-amber-300 rounded-full animate-ping"></span>
+            লাইভ
+          </span>
+          <div className="flex-1 overflow-hidden">
+            <div className="whitespace-nowrap inline-block font-bold text-xs sm:text-sm animate-notice-scroll">
+              📢 {specialNotice}
+            </div>
           </div>
         </div>
       )}
 
-      <div id="home" className="bg-gradient-to-b from-red-600 to-amber-600 text-white py-14 px-4 text-center">
-        <div className="max-w-5xl mx-auto">
+      <div id="home" className="relative overflow-hidden bg-gradient-to-b from-red-600 to-amber-600 text-white py-14 px-4 text-center">
+        {/* গভীরতা (Depth)-এর জন্য হালকা রেডিয়াল আলোর আভা */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 22%, rgba(254, 240, 138, 0.22) 0%, rgba(251, 191, 36, 0.08) 42%, transparent 72%)',
+          }}
+        />
+
+        <div className="relative z-10 max-w-5xl mx-auto">
           {todayText && (
             <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
               {greetingText && (
@@ -128,9 +144,16 @@ export default function Banner() {
             </div>
           )}
 
-          <h1 className="text-3xl md:text-5xl font-extrabold mb-3">
+          <h1 className="text-3xl md:text-5xl font-extrabold mb-2.5">
             নবীন মহাজন পাড়া
           </h1>
+
+          {/* সূক্ষ্ম সোনালি গ্রেডিয়েন্ট ডিভাইডার */}
+          <div
+            aria-hidden="true"
+            className="h-0.5 w-28 sm:w-36 mx-auto mb-3 bg-gradient-to-r from-transparent via-amber-300 to-transparent opacity-90"
+          />
+
           <p className="text-base md:text-lg text-amber-100 max-w-xl mx-auto mb-8">
             ঐক্য, ঐতিহ্য ও ভ্রাতৃত্বের মেলবন্ধন — আমাদের সকল পূজা ও সামাজিক আয়োজনের তথ্য একসাথে।
           </p>
@@ -138,7 +161,7 @@ export default function Banner() {
           {/* ব্যানারেই থাকা ৩টি অপশন কার্ড */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto text-left">
             
-            {/* অপশন ১: নবজাগরণ একতা সংঘ (লোগো সহ) */}
+            {/* অপশন ১: নবজাগরণ একতা সংঘ (গ্লোয়িং লোগো রিং সহ) */}
             <Link 
               href="/sangha" 
               className="bg-white text-gray-800 p-5 rounded-2xl shadow-md hover:shadow-2xl hover:-translate-y-2 active:scale-95 transition-all duration-300 border-t-4 border-red-600 flex flex-col justify-between group cursor-pointer"
@@ -149,7 +172,7 @@ export default function Banner() {
                   <img 
                     src="/logo.png" 
                     alt="নবজাগরণ একতা সংঘ লোগো" 
-                    className="w-10 h-10 rounded-full object-contain border border-red-100 shadow-2xs" 
+                    className="w-11 h-11 rounded-full object-contain bg-white p-0.5 ring-2 ring-amber-400/75 shadow-[0_0_16px_rgba(245,158,11,0.4)] group-hover:scale-105 transition-transform duration-300" 
                   />
                 </div>
                 <h3 className="text-lg font-bold text-red-700 mt-2 group-hover:text-red-800 transition">

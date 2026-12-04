@@ -5,7 +5,6 @@ import Navbar from '../../components/Navbar';
 import Loader from '@/components/Loader';
 
 // গুগল ড্রাইভ লিংককে সরাসরি ছবির সার্ভারের (lh3) লিংকে বদলায়, মাঝের redirect ধাপ থাকে না
-// পুরনো thumbnail লিংকও (ক্যাশে থাকা) এই রেজেক্সে ধরা পড়ে
 const formatImageUrl = (url, size = 'w400') => {
   if (!url) return '';
   const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|thumbnail\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
@@ -129,7 +128,6 @@ export default function GalleryPage() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // পুরনো ক্যাশে থাকা লিংকও নতুন দ্রুত (lh3) ফরম্যাটে বদলে নেওয়া হচ্ছে
           const normalized = parsed.map((item) => ({
             ...item,
             imageUrl: formatImageUrl(item.imageUrl, 'w400'),
@@ -253,14 +251,14 @@ export default function GalleryPage() {
       <div className="max-w-6xl mx-auto py-8 px-4">
         
         {/* টপ বার */}
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
           <Link href="/" className="inline-flex items-center text-red-600 hover:text-red-800 font-medium text-sm">
             ← হোমে ফিরে যান
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isAdmin ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={GOOGLE_SHEET_EDIT_URL}
                   target="_blank"
@@ -336,7 +334,7 @@ export default function GalleryPage() {
           })}
         </div>
 
-        {/* ছবি গ্রিড */}
+        {/* ছবি গ্রিড (সিনেম্যাটিক গ্রেডিয়েন্ট কার্ড) */}
         {isLoading ? (
           <div className="py-20 text-center text-gray-500 text-sm flex flex-col items-center gap-2">
             <Loader />
@@ -361,51 +359,60 @@ export default function GalleryPage() {
                       setIsZoomed(false);
                       setSelectedImage(photo);
                     }}
-                    className="bg-white rounded-3xl overflow-hidden border border-gray-200/80 shadow-md hover:shadow-2xl transition duration-300 group cursor-pointer flex flex-col justify-between"
+                    className="relative h-64 md:h-72 rounded-3xl overflow-hidden border border-gray-200/80 shadow-md hover:shadow-2xl hover:-translate-y-1 active:scale-[0.98] transition-all duration-300 group cursor-pointer bg-stone-200"
                   >
-                    <div className="relative h-56 md:h-64 overflow-hidden bg-stone-200/70 flex items-center justify-center">
-                      {!isImgLoaded && (
-                        <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-stone-200 via-stone-100 to-stone-200 flex items-center justify-center">
-                          <span className="text-2xl opacity-40">🖼️</span>
-                        </div>
-                      )}
-                      <img
-                        src={photo.imageUrl}
-                        alt={photo.caption}
-                        loading={idx < 6 ? 'eager' : 'lazy'}
-                        decoding="async"
-                        onLoad={() => setLoadedMap((prev) => ({ ...prev, [photo.id]: true }))}
-                        onError={() => setLoadedMap((prev) => ({ ...prev, [photo.id]: true }))}
-                        className={`w-full h-full object-cover group-hover:scale-105 transition duration-500 ${
-                          isImgLoaded ? 'opacity-100' : 'opacity-0'
-                        }`}
-                      />
-                      <span className="absolute top-3 left-3 bg-black/60 backdrop-blur-xs text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
-                        {photo.album}
-                      </span>
-                      {newPhotoIds.has(photo.id) && (
-                        <span className="absolute top-3 right-3 bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-md">
-                          ✨ নতুন
-                        </span>
-                      )}
-                      <span
-                        className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-white text-sm flex items-center justify-center shadow-md group-hover:bg-red-700/85 group-hover:scale-110 transition duration-200"
-                        title="বড় করে দেখুন"
-                      >
-                        ⤢
-                      </span>
-                    </div>
+                    {!isImgLoaded && (
+                      <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-stone-200 via-stone-100 to-stone-200 flex items-center justify-center">
+                        <span className="text-2xl opacity-40">🖼️</span>
+                      </div>
+                    )}
+                    <img
+                      src={photo.imageUrl}
+                      alt={photo.caption}
+                      loading={idx < 6 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      onLoad={() => setLoadedMap((prev) => ({ ...prev, [photo.id]: true }))}
+                      onError={() => setLoadedMap((prev) => ({ ...prev, [photo.id]: true }))}
+                      className={`w-full h-full object-cover group-hover:scale-105 transition duration-500 ${
+                        isImgLoaded ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
 
-                    <div className="p-4">
-                      <h3 className="font-bold text-sm text-gray-800 line-clamp-2">
+                    {/* সিনেম্যাটিক নিচের ডার্ক গ্রেডিয়েন্ট ওভারলে */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none"
+                    />
+
+                    {/* ওপরের বাম ও ডান ব্যাজ */}
+                    <span className="absolute top-3 left-3 bg-black/55 backdrop-blur-md border border-white/15 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
+                      {photo.album}
+                    </span>
+                    {newPhotoIds.has(photo.id) && (
+                      <span className="absolute top-3 right-3 bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-md">
+                        ✨ নতুন
+                      </span>
+                    )}
+
+                    {/* ছবির ভেতর নিচে ক্যাপশন ও ক্রেডিট */}
+                    <div className="absolute inset-x-0 bottom-0 p-4 pr-14 text-white">
+                      <h3 className="font-bold text-sm leading-snug line-clamp-2 drop-shadow-sm">
                         {photo.caption}
                       </h3>
                       {photo.credit && (
-                        <p className="text-[11px] text-gray-500 font-medium mt-1">
+                        <p className="text-[11px] text-amber-200 font-medium mt-1 drop-shadow-sm">
                           📷 সৌজন্যে: {photo.credit}
                         </p>
                       )}
                     </div>
+
+                    {/* বড় করে দেখার আইকন */}
+                    <span
+                      className="absolute bottom-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white text-sm flex items-center justify-center shadow-md group-hover:bg-red-600 group-hover:border-red-500 group-hover:scale-110 transition duration-200"
+                      title="বড় করে দেখুন"
+                    >
+                      ⤢
+                    </span>
                   </div>
                 );
               })}
@@ -446,7 +453,7 @@ export default function GalleryPage() {
 
           <button
             onClick={closeLightbox}
-            className="absolute top-5 right-5 text-white/80 hover:text-white text-2xl sm:text-3xl font-bold bg-black/50 w-10 h-10 rounded-full flex items-center justify-center"
+            className="absolute top-5 right-5 text-white/80 hover:text-white text-2xl sm:text-3xl font-bold bg-black/50 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
           >
             ✕
           </button>
@@ -458,7 +465,7 @@ export default function GalleryPage() {
                 handlePrev();
               }}
               aria-label="আগের ছবি"
-              className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/55 hover:bg-black/80 text-white text-2xl font-bold flex items-center justify-center border border-white/20 transition active:scale-95 z-10"
+              className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/55 hover:bg-black/80 text-white text-2xl font-bold flex items-center justify-center border border-white/20 transition active:scale-95 z-10 cursor-pointer"
             >
               {'<'}
             </button>
@@ -512,7 +519,7 @@ export default function GalleryPage() {
                 handleNext();
               }}
               aria-label="পরের ছবি"
-              className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/55 hover:bg-black/80 text-white text-2xl font-bold flex items-center justify-center border border-white/20 transition active:scale-95 z-10"
+              className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/55 hover:bg-black/80 text-white text-2xl font-bold flex items-center justify-center border border-white/20 transition active:scale-95 z-10 cursor-pointer"
             >
               {'>'}
             </button>
@@ -530,6 +537,7 @@ export default function GalleryPage() {
             <form onSubmit={handleAdminLogin}>
               <input
                 type="password"
+                inputMode="numeric"
                 placeholder="••••"
                 maxLength={4}
                 value={pinInput}

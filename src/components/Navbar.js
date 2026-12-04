@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+const FEEDBACK_FORM_LINK = 'https://forms.gle/ecekat2Lqb7kVv3ZA';
+
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -26,7 +28,7 @@ export default function Navbar() {
     href === '/' ? pathname === '/' : pathname.startsWith(href);
 
   return (
-    <nav className="bg-red-700 text-white shadow-md sticky top-0 z-50">
+    <nav className="bg-red-700/95 border-b border-amber-400/50 text-white shadow-md sticky top-0 z-50">
       <div className="max-w-6xl mx-auto px-4 flex justify-between items-center h-16 relative">
         
         {/* মোবাইলের স্পেস */}
@@ -40,7 +42,7 @@ export default function Navbar() {
           নবীন মহাজন পাড়া
         </Link>
 
-        {/* ল্যাপটপ/ডেস্কটপ মেনু (অ্যাক্টিভ পেজ হাইলাইট ও হোভার সহ) */}
+        {/* ল্যাপটপ/ডেস্কটপ মেনু (৭টি অপশন) */}
         <div className="hidden md:flex items-center space-x-1 lg:space-x-2 text-sm">
           {navLinks.map((link) => {
             const isActive = checkActive(link.href);
@@ -74,28 +76,51 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* মোবাইল ড্রপডাউন মেনু */}
+      {/* মোবাইল ড্রপডাউন মেনু (ডানপাশের নির্ধারিত অংশে ফ্লোটিং কার্ড) */}
       {isOpen && (
-        <div className="md:hidden bg-red-800 px-4 pt-2 pb-4 space-y-1.5 text-center text-sm shadow-xl max-h-[80vh] overflow-y-auto">
-          {navLinks.map((link) => {
-            const isActive = checkActive(link.href);
+        <>
+          {/* বাইরে ট্যাপ করলে মেনু বন্ধ করার ব্যাকড্রপ */}
+          <div
+            onClick={() => setIsOpen(false)}
+            className="md:hidden fixed inset-0 top-16 z-40 bg-black/25"
+          />
 
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
+          <div className="md:hidden absolute right-3 top-[68px] z-50 w-56 bg-red-800/95 border border-amber-400/40 rounded-2xl p-2.5 text-sm shadow-2xl max-h-[75vh] overflow-y-auto">
+            <div className="space-y-1">
+              {navLinks.map((link) => {
+                const isActive = checkActive(link.href);
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setIsOpen(false)}
+                    className={`block py-2 px-3 rounded-xl transition text-xs sm:text-sm ${
+                      isActive
+                        ? 'bg-red-950/75 text-yellow-300 font-bold border-l-4 border-yellow-400'
+                        : 'text-white/95 hover:text-yellow-300 hover:bg-red-700/60 font-medium'
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* শুধুমাত্র মোবাইলের জন্য নিচে অভিযোগ / পরামর্শ অপশন */}
+            <div className="mt-2.5 pt-2.5 border-t border-amber-400/30">
+              <a
+                href={FEEDBACK_FORM_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={() => setIsOpen(false)}
-                className={`block py-2 px-3 rounded-lg transition ${
-                  isActive
-                    ? 'bg-red-900 text-yellow-300 font-bold border-l-4 border-yellow-400'
-                    : 'text-white hover:text-yellow-300 hover:bg-red-700/50'
-                }`}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/40 text-amber-200 font-bold text-xs transition active:scale-95"
               >
-                {link.name}
-              </Link>
-            );
-          })}
-        </div>
+                <span>💬</span> অভিযোগ / পরামর্শ
+              </a>
+            </div>
+          </div>
+        </>
       )}
     </nav>
   );

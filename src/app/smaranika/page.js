@@ -424,9 +424,11 @@ export default function SmaranikaPage() {
               return (
                 <div
                   key={soul.id}
-                  className={`bg-white rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between text-center relative overflow-hidden group ${
+                  className={`bg-white rounded-2xl p-5 border shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between text-center relative overflow-hidden group ${
                     isAnniversary
-                      ? 'border-amber-400 ring-2 ring-amber-300/70'
+                      ? 'border-amber-400 ring-2 ring-amber-300/70 shadow-[0_0_22px_rgba(245,158,11,0.3)]'
+                      : isLit
+                      ? 'border-amber-400/80 shadow-[0_0_20px_rgba(245,158,11,0.25)]'
                       : 'border-amber-200/70'
                   }`}
                 >
@@ -478,7 +480,7 @@ export default function SmaranikaPage() {
                   <div className="mt-5 pt-3 border-t border-stone-100 flex flex-col items-center">
                     <button
                       onClick={() => handleLightDiya(soul)}
-                      className={`text-xs px-4 py-2 rounded-full font-bold transition flex items-center gap-2 shadow-2xs cursor-pointer ${
+                      className={`text-xs px-4 py-2 rounded-full font-bold transition flex items-center gap-2 shadow-2xs cursor-pointer active:scale-95 ${
                         isLit
                           ? 'bg-amber-100 text-amber-900 border border-amber-300'
                           : 'bg-stone-100 hover:bg-amber-50 text-stone-700 border border-stone-200'

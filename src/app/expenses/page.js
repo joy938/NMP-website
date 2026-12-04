@@ -400,7 +400,8 @@ export default function ExpensesPage() {
         </div>
 
         {/* হেডার ব্যানার */}
-        <div className="bg-gradient-to-r from-purple-700 to-indigo-600 text-white p-5 md:p-8 rounded-3xl shadow-md mb-6">
+{/* হেডার ব্যানার */}
+        <div className="bg-gradient-to-r from-purple-700 to-indigo-600 print:bg-none print:bg-transparent print:border-2 print:border-purple-700 print:shadow-none text-white print:text-gray-900 p-5 md:p-8 rounded-3xl shadow-md mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 print:hidden">
               <span className="bg-white/20 text-purple-200 text-[11px] px-2.5 py-0.5 rounded font-bold">ব্যয়-বিবরণ</span>
@@ -408,15 +409,15 @@ export default function ExpensesPage() {
                 <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping"></span> লাইভ হিসাব
               </span>
             </div>
-            <span className="text-[11px] text-purple-200 font-semibold">
+            <span className="text-[11px] text-purple-200 print:text-gray-700 font-semibold">
               নবজাগরণ একতা সংঘ
             </span>
           </div>
 
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold mt-2">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold mt-2 print:text-purple-800">
             নবীন মহাজন পাড়া — {selectedPuja} ({selectedYear})
           </h1>
-          <p className="text-purple-100 text-xs sm:text-sm mt-1">
+          <p className="text-purple-100 print:text-gray-700 text-xs sm:text-sm mt-1">
             ব্যয়ের পূর্ণাঙ্গ বিবরণী ও অবশিষ্ট তহবিলের হিসাব খাতা
           </p>
         </div>

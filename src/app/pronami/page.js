@@ -230,12 +230,14 @@ export default function PronamiPage() {
         const pledged = matches.reduce((s, m) => s + m.pledged, 0);
         const paid = matches.reduce((s, m) => s + m.paid, 0);
         const due = Math.max(0, pledged - paid);
+        const extra = pledged > 0 && paid > pledged ? paid - pledged : 0;
         return {
           puja: p,
           hasRecord: matches.length > 0,
           pledged,
           paid,
           due,
+          extra,
         };
       })
     : [];
@@ -254,7 +256,7 @@ export default function PronamiPage() {
         <img
           src="/logo.png"
           alt="Watermark"
-          className="w-80 h-80 object-contain opacity-15"
+          className="w-80 h-80 object-contain opacity-20"
         />
       </div>
 
@@ -270,7 +272,7 @@ export default function PronamiPage() {
             <button
               onClick={() => window.print()}
               title="তালিকাটি প্রিন্ট বা PDF হিসেবে সেভ করুন"
-              className="text-[11px] sm:text-xs bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 sm:px-3.5 py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-2xs"
+              className="text-[11px] sm:text-xs bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 sm:px-3.5 py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-2xs cursor-pointer"
             >
               <span>🖨️</span> প্রিন্ট / PDF
             </button>
@@ -279,7 +281,7 @@ export default function PronamiPage() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   onClick={handleCopyDueList}
-                  className="text-[11px] sm:text-xs bg-amber-600 hover:bg-amber-700 text-white px-2.5 sm:px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
+                  className="text-[11px] sm:text-xs bg-amber-600 hover:bg-amber-700 text-white px-2.5 sm:px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
                 >
                   {dueCopied ? '✓ কপি হয়েছে!' : '📋 বকেয়া কপি'}
                 </button>
@@ -293,7 +295,7 @@ export default function PronamiPage() {
                 </a>
                 <button
                   onClick={handleAdminLogout}
-                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1.5 rounded-full"
+                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1.5 rounded-full cursor-pointer"
                 >
                   লগআউট
                 </button>
@@ -301,7 +303,7 @@ export default function PronamiPage() {
             ) : (
               <button
                 onClick={() => setShowPinModal(true)}
-                className="text-[11px] sm:text-xs text-amber-800 hover:text-amber-950 bg-amber-100/80 border border-amber-300 px-2.5 sm:px-3 py-1.5 rounded-full font-semibold transition"
+                className="text-[11px] sm:text-xs text-amber-800 hover:text-amber-950 bg-amber-100/80 border border-amber-300 px-2.5 sm:px-3 py-1.5 rounded-full font-semibold transition cursor-pointer"
               >
                 🔒 অ্যাডমিন
               </button>
@@ -311,7 +313,7 @@ export default function PronamiPage() {
               onClick={() => fetchGoogleSheetData(false)}
               disabled={isLoading}
               title="নতুন ডাটা লোড করতে ক্লিক করুন"
-              className="text-[11px] sm:text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 sm:px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1"
+              className="text-[11px] sm:text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 sm:px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
             >
               <span className={isLoading ? 'animate-spin' : ''}>🔄</span> {isLoading ? '...' : 'রিফ্রেশ'}
             </button>
@@ -319,7 +321,7 @@ export default function PronamiPage() {
         </div>
 
         {/* হেডার ব্যানার */}
-        <div className="bg-gradient-to-r from-amber-600 to-red-600 text-white p-5 md:p-8 rounded-3xl shadow-md mb-6">
+        <div className="bg-gradient-to-r from-amber-600 to-red-600 print:bg-none print:bg-transparent print:border-2 print:border-red-700 print:shadow-none text-white print:text-gray-900 p-5 md:p-8 rounded-3xl shadow-md mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 print:hidden">
               <span className="bg-amber-800/60 text-yellow-200 text-[11px] px-2.5 py-0.5 rounded font-bold">হিসাব-নিকাশ</span>
@@ -327,15 +329,15 @@ export default function PronamiPage() {
                 <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping"></span> লাইভ শিট
               </span>
             </div>
-            <span className="text-[11px] text-amber-200 font-semibold">
+            <span className="text-[11px] text-amber-200 print:text-gray-700 font-semibold">
               নবজাগরণ একতা সংঘ
             </span>
           </div>
           
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold mt-2">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold mt-2 print:text-red-800">
             নবীন মহাজন পাড়া — {selectedPuja} ({selectedYear})
           </h1>
-          <p className="text-amber-100 text-xs sm:text-sm mt-1">
+          <p className="text-amber-100 print:text-gray-700 text-xs sm:text-sm mt-1">
             পূজার প্রণামী ও চাঁদা আদায়ের পূর্ণাঙ্গ খাতা
           </p>
         </div>
@@ -381,17 +383,17 @@ export default function PronamiPage() {
             </div>
           </div>
 
-          {/* সামারি কার্ড */}
+          {/* সামারি কার্ড (ফিনটেক টপ অ্যাকসেন্ট বর্ডার) */}
           <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-5">
-            <div className="bg-blue-50/90 border border-blue-200 rounded-xl p-2.5 sm:p-3 text-center">
+            <div className="bg-blue-50/90 print:bg-transparent border border-blue-200 border-t-4 border-t-blue-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
               <div className="text-[10px] sm:text-xs text-blue-700 font-semibold">ধার্য টাকা</div>
               <div className="text-base sm:text-xl font-bold text-blue-800 mt-0.5">{totalPledged} ৳</div>
             </div>
-            <div className="bg-green-50/90 border border-green-200 rounded-xl p-2.5 sm:p-3 text-center">
+            <div className="bg-green-50/90 print:bg-transparent border border-green-200 border-t-4 border-t-green-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
               <div className="text-[10px] sm:text-xs text-green-700 font-semibold">মোট আদায়</div>
               <div className="text-base sm:text-xl font-bold text-green-800 mt-0.5">{totalPaid} ৳</div>
             </div>
-            <div className="bg-red-50/90 border border-red-200 rounded-xl p-2.5 sm:p-3 text-center">
+            <div className="bg-red-50/90 print:bg-transparent border border-red-200 border-t-4 border-t-red-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
               <div className="text-[10px] sm:text-xs text-red-700 font-semibold">মোট বকেয়া</div>
               <div className="text-base sm:text-xl font-bold text-red-800 mt-0.5">{totalDue} ৳</div>
             </div>
@@ -412,7 +414,7 @@ export default function PronamiPage() {
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 font-bold"
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 font-bold cursor-pointer"
               >
                 ✕
               </button>
@@ -420,7 +422,7 @@ export default function PronamiPage() {
           </div>
 
           {/* টেবিল */}
-          <div className="w-full">
+          <div className="w-full overflow-x-auto">
             {isLoading ? (
               <div className="py-12 text-center text-gray-500 text-sm flex flex-col items-center gap-2">
                 <Loader text="হিসাব লোড হচ্ছে..." />
@@ -431,7 +433,7 @@ export default function PronamiPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
-                <thead className="bg-gray-100/90 text-gray-700 text-[11px] sm:text-xs uppercase">
+                <thead className="bg-gray-100/90 print:bg-transparent text-gray-700 text-[11px] sm:text-xs uppercase border-b border-gray-300">
                   <tr>
                     <th className="py-2.5 px-1 sm:px-3 w-7 sm:w-10 text-center">#</th>
                     <th className="py-2.5 px-1.5 sm:px-3">নাম</th>
@@ -453,14 +455,15 @@ export default function PronamiPage() {
                   ) : (
                     filteredRecords.map((r, index) => {
                       const due = r.pledged - r.paid;
+                      const extra = r.pledged > 0 && r.paid > r.pledged ? r.paid - r.pledged : 0;
 
                       return (
                         <tr
                           key={r.id}
                           onClick={() => setSelectedPerson(r.name)}
-                          className="even:bg-orange-100/50 hover:bg-orange-100 cursor-pointer transition-colors"
+                          className="even:bg-orange-100/50 print:even:bg-transparent hover:bg-orange-100 cursor-pointer transition-colors"
                         >
-                          <td className="py-2.5 px-1 sm:px-3 text-center text-gray-400 text-[11px] sm:text-xs">
+                          <td className="py-2.5 px-1 sm:px-3 text-center text-gray-400 print:text-gray-600 text-[11px] sm:text-xs">
                             {index + 1}
                           </td>
                           <td className="py-2.5 px-1.5 sm:px-3 font-semibold text-gray-800 leading-tight">
@@ -476,12 +479,16 @@ export default function PronamiPage() {
                             {due > 0 ? due : '০'}
                           </td>
                           <td className="py-2.5 px-1 sm:px-3 text-center whitespace-nowrap">
-                            {due <= 0 && (r.pledged > 0 || r.paid > 0) ? (
-                              <span className="bg-green-100 text-green-700 text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full">
+                            {extra > 0 ? (
+                              <span className="bg-emerald-100 print:bg-transparent text-emerald-800 text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full">
+                                ✓ পরিশোধিত (+{extra})
+                              </span>
+                            ) : due <= 0 && (r.pledged > 0 || r.paid > 0) ? (
+                              <span className="bg-green-100 print:bg-transparent text-green-700 text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full">
                                 ✓ পরিশোধিত
                               </span>
                             ) : (
-                              <span className="bg-red-100 text-red-600 text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full">
+                              <span className="bg-red-100 print:bg-transparent text-red-600 text-[10px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full">
                                 {r.paid > 0 ? `বাকি ${due}` : '✕ বকেয়া'}
                               </span>
                             )}
@@ -498,7 +505,7 @@ export default function PronamiPage() {
         </div>
       </div>
 
-      {/* দাতার সারা বছরের সব পূজার হিসাব মডাল */}
+      {/* দাতার সারা বছরের সব পূজার হিসাব মডাল (প্রোফাইল ব্যাজসহ) */}
       {selectedPerson && (
         <div
           onClick={() => setSelectedPerson(null)}
@@ -509,13 +516,18 @@ export default function PronamiPage() {
             className="bg-white rounded-2xl p-5 max-w-md w-full shadow-2xl border border-amber-100"
           >
             <div className="flex items-start justify-between gap-2 pb-3 border-b">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-gray-800">{selectedPerson}</h3>
-                <p className="text-xs text-gray-500">{selectedYear} সালের সকল পূজার প্রণামী হিসাব</p>
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-base shrink-0">
+                  👤
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-gray-800 leading-tight">{selectedPerson}</h3>
+                  <p className="text-xs text-gray-500">{selectedYear} সালের সকল পূজার প্রণামী হিসাব</p>
+                </div>
               </div>
               <button
                 onClick={() => setSelectedPerson(null)}
-                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-xs flex items-center justify-center"
+                className="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-xs flex items-center justify-center cursor-pointer"
               >
                 ✕
               </button>
@@ -530,6 +542,10 @@ export default function PronamiPage() {
                   <span className="font-semibold text-gray-800">{item.puja}</span>
                   {!item.hasRecord ? (
                     <span className="text-gray-400 font-medium">—</span>
+                  ) : item.extra > 0 ? (
+                    <span className="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full text-xs">
+                      ✓ {item.paid} ৳ (+{item.extra} ৳ বেশি)
+                    </span>
                   ) : item.due <= 0 && (item.pledged > 0 || item.paid > 0) ? (
                     <span className="bg-green-100 text-green-700 font-bold px-2.5 py-0.5 rounded-full text-xs">
                       ✓ {item.paid} ৳
@@ -560,6 +576,7 @@ export default function PronamiPage() {
             <form onSubmit={handleAdminLogin}>
               <input
                 type="password"
+                inputMode="numeric"
                 placeholder="••••"
                 maxLength={4}
                 value={pinInput}
@@ -573,13 +590,13 @@ export default function PronamiPage() {
                 <button
                   type="button"
                   onClick={() => { setShowPinModal(false); setPinError(''); setPinInput(''); }}
-                  className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg"
+                  className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg"
+                  className="px-4 py-2 text-sm bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg cursor-pointer"
                 >
                   প্রবেশ করুন
                 </button>

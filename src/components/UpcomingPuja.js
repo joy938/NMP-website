@@ -255,29 +255,29 @@ export default function UpcomingPuja() {
             </div>
           ) : (
             <div className="grid grid-cols-4 gap-2 md:gap-4 max-w-md mx-auto my-7">
-              <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-2.5 md:p-3 shadow-xs">
-                <span className="text-2xl md:text-4xl font-black text-red-700 block">
+              <div className="bg-gradient-to-b from-stone-900 to-red-950 border border-amber-400/60 rounded-2xl p-2.5 md:p-3.5 shadow-lg">
+                <span className="text-2xl md:text-4xl font-black text-white tabular-nums block">
                   {timeLeft.days}
                 </span>
-                <span className="text-[10px] md:text-xs text-gray-500 font-bold uppercase">দিন</span>
+                <span className="text-[10px] md:text-xs text-amber-300 font-bold uppercase tracking-wider mt-0.5 block">দিন</span>
               </div>
-              <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-2.5 md:p-3 shadow-xs">
-                <span className="text-2xl md:text-4xl font-black text-red-700 block">
+              <div className="bg-gradient-to-b from-stone-900 to-red-950 border border-amber-400/60 rounded-2xl p-2.5 md:p-3.5 shadow-lg">
+                <span className="text-2xl md:text-4xl font-black text-white tabular-nums block">
                   {timeLeft.hours}
                 </span>
-                <span className="text-[10px] md:text-xs text-gray-500 font-bold uppercase">ঘণ্টা</span>
+                <span className="text-[10px] md:text-xs text-amber-300 font-bold uppercase tracking-wider mt-0.5 block">ঘণ্টা</span>
               </div>
-              <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-2.5 md:p-3 shadow-xs">
-                <span className="text-2xl md:text-4xl font-black text-red-700 block">
+              <div className="bg-gradient-to-b from-stone-900 to-red-950 border border-amber-400/60 rounded-2xl p-2.5 md:p-3.5 shadow-lg">
+                <span className="text-2xl md:text-4xl font-black text-white tabular-nums block">
                   {timeLeft.minutes}
                 </span>
-                <span className="text-[10px] md:text-xs text-gray-500 font-bold uppercase">মিনিট</span>
+                <span className="text-[10px] md:text-xs text-amber-300 font-bold uppercase tracking-wider mt-0.5 block">মিনিট</span>
               </div>
-              <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-2.5 md:p-3 shadow-xs">
-                <span className="text-2xl md:text-4xl font-black text-amber-600 block">
+              <div className="bg-gradient-to-b from-stone-900 to-red-950 border border-amber-400/80 rounded-2xl p-2.5 md:p-3.5 shadow-lg">
+                <span className="text-2xl md:text-4xl font-black text-amber-400 tabular-nums block">
                   {timeLeft.seconds}
                 </span>
-                <span className="text-[10px] md:text-xs text-gray-500 font-bold uppercase">সেকেন্ড</span>
+                <span className="text-[10px] md:text-xs text-amber-200 font-bold uppercase tracking-wider mt-0.5 block">সেকেন্ড</span>
               </div>
             </div>
           )}
@@ -285,13 +285,13 @@ export default function UpcomingPuja() {
           <div className="flex flex-wrap justify-center gap-3 mt-4">
             <Link
               href="/schedule"
-              className="bg-red-700 hover:bg-red-800 text-white font-bold text-xs md:text-sm px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
+              className="bg-red-700 hover:bg-red-800 text-white font-bold text-xs md:text-sm px-5 py-2.5 rounded-xl shadow-md transition active:scale-95 flex items-center gap-1.5"
             >
               <span>📅</span> পূজার সম্পূর্ণ নির্ঘণ্ট দেখুন
             </Link>
             <Link
               href="/pronami"
-              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs md:text-sm px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs md:text-sm px-5 py-2.5 rounded-xl shadow-md transition active:scale-95 flex items-center gap-1.5"
             >
               <span>💳</span> প্রণামীর খাতা দেখুন
             </Link>
