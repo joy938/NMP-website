@@ -224,26 +224,26 @@ export default function SanghaPage() {
     <main className="min-h-screen bg-gray-50 text-gray-800">
       <Navbar />
 
-      <div className="max-w-4xl mx-auto py-8 px-4">
+      <div className="max-w-4xl mx-auto py-3 sm:py-8 px-3 sm:px-4">
         {/* টপ বার */}
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
-          <Link href="/" className="inline-flex items-center text-red-600 hover:text-red-800 font-medium text-sm">
+        <div className="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 mb-3 sm:mb-6">
+          <Link href="/" className="inline-flex items-center text-red-600 hover:text-red-800 font-medium text-xs sm:text-sm">
             ← হোমে ফিরে যান
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <Link
               href="/sangha/expenses"
-              className="text-xs bg-white hover:bg-red-50 text-red-700 border border-red-200 px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-2xs"
+              className="text-[11px] sm:text-xs bg-white hover:bg-red-50 text-red-700 border border-amber-200 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-2xs"
             >
               <span>🧾</span> সংঘের খরচ
             </Link>
 
             {isAdmin ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <button
                   onClick={handleCopyDueList}
-                  className="text-xs bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
                 >
                   {dueCopied ? '✓ কপি হয়েছে!' : '📋 বকেয়া কপি'}
                 </button>
@@ -251,13 +251,13 @@ export default function SanghaPage() {
                   href={GOOGLE_SHEET_EDIT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
+                  className="text-[11px] sm:text-xs bg-green-600 hover:bg-green-700 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
                 >
                   <span>📊</span> শিটে চাঁদা এডিট করুন
                 </a>
                 <button
                   onClick={handleAdminLogout}
-                  className="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-full font-medium cursor-pointer"
+                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium cursor-pointer"
                 >
                   লগআউট
                 </button>
@@ -265,7 +265,7 @@ export default function SanghaPage() {
             ) : (
               <button
                 onClick={() => setShowPinModal(true)}
-                className="text-xs text-red-700 hover:text-red-900 bg-red-50 border border-red-200 px-3 py-1.5 rounded-full font-semibold transition cursor-pointer"
+                className="text-[11px] sm:text-xs text-red-700 hover:text-red-900 bg-red-50 border border-red-200 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition cursor-pointer"
               >
                 🔒 অ্যাডমিন
               </button>
@@ -275,41 +275,41 @@ export default function SanghaPage() {
               onClick={() => fetchGoogleSheetData(false)}
               disabled={isLoading}
               title="নতুন ডাটা লোড করতে ক্লিক করুন"
-              className="text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
+              className="text-[11px] sm:text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
             >
               <span className={isLoading ? 'animate-spin' : ''}>🔄</span> {isLoading ? 'লোড...' : 'রিফ্রেশ'}
             </button>
           </div>
         </div>
 
-        {/* হেডার (লোগো সহ) */}
-        <div className="bg-red-700 text-white p-5 sm:p-6 rounded-2xl shadow-md mb-8 flex items-center gap-4">
+        {/* হেডার (মোবাইলে কম্প্যাক্ট) */}
+        <div className="bg-red-700 text-white p-3.5 sm:p-6 rounded-xl sm:rounded-2xl shadow-md mb-4 sm:mb-8 flex items-center gap-3 sm:gap-4">
           <img
             src="/logo.png"
             alt="নবজাগরণ একতা সংঘ লোগো"
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white p-1 shadow-md object-contain shrink-0"
+            className="w-12 h-12 sm:w-20 sm:h-20 rounded-full bg-white p-1 shadow-md object-contain shrink-0"
           />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="bg-red-800 text-amber-200 text-xs px-2.5 py-1 rounded font-bold">আমাদের সংগঠন</span>
-              <span className="bg-green-500/80 text-white text-[11px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="bg-red-800 text-amber-200 text-[10px] sm:text-xs px-2 py-0.5 sm:px-2.5 sm:py-1 rounded font-bold">আমাদের সংগঠন</span>
+              <span className="bg-green-500/80 text-white text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
                 <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping"></span> লাইভ গুগল শিট
               </span>
             </div>
-            <h1 className="text-xl sm:text-3xl font-extrabold mt-2">নবজাগরণ একতা সংঘ</h1>
-            <p className="text-red-100 text-xs sm:text-sm mt-1">
+            <h1 className="text-lg sm:text-3xl font-extrabold mt-1 sm:mt-2 leading-tight">নবজাগরণ একতা সংঘ</h1>
+            <p className="text-red-100 text-[11px] sm:text-sm mt-0.5 sm:mt-1 leading-snug">
               নবীন মহাজন পাড়ার সকল পূজা ও সামাজিক উন্নয়নমূলক কাজ এই সংগঠনের মাধ্যমেই পরিচালিত হয়।
             </p>
           </div>
         </div>
 
         {/* চাঁদার হিসাব ও তালিকা */}
-        <div className="bg-white rounded-2xl shadow border border-gray-100 p-5">
+        <div className="bg-white rounded-2xl shadow border border-gray-100 p-3.5 sm:p-5">
           
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4 mb-4 sm:mb-6 pb-3 sm:pb-4 border-b">
             <div>
-              <h2 className="text-lg font-bold text-gray-800">💳 মাসিক চাঁদা ট্র্যাকার (৫০ ৳)</h2>
-              <p className="text-xs text-gray-500">
+              <h2 className="text-base sm:text-lg font-bold text-gray-800">💳 মাসিক চাঁদা ট্র্যাকার (৫০ ৳)</h2>
+              <p className="text-[11px] sm:text-xs text-gray-500">
                 মাস ও বছর নির্বাচন করে চাঁদা আদায়ের লাইভ হিসাব দেখুন (যেকোনো নামে ট্যাপ করলে ১২ মাসের হিসাব দেখাবে)।
               </p>
             </div>
@@ -320,7 +320,7 @@ export default function SanghaPage() {
                 <select
                   value={selectedMonth}
                   onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="bg-gray-100 border border-gray-300 text-xs md:text-sm rounded-lg p-2 font-medium outline-none"
+                  className="bg-gray-100 border border-gray-300 text-xs md:text-sm rounded-lg p-1.5 sm:p-2 font-medium outline-none"
                 >
                   {months.map((m, idx) => (
                     <option key={idx} value={m}>{m}</option>
@@ -333,7 +333,7 @@ export default function SanghaPage() {
                 <select
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  className="bg-gray-100 border border-gray-300 text-xs md:text-sm rounded-lg p-2 font-medium outline-none"
+                  className="bg-gray-100 border border-gray-300 text-xs md:text-sm rounded-lg p-1.5 sm:p-2 font-medium outline-none"
                 >
                   {years.map((y) => (
                     <option key={y} value={y}>{y}</option>
@@ -344,20 +344,20 @@ export default function SanghaPage() {
           </div>
 
           {/* সামারি কার্ড (ফিনটেক টপ অ্যাকসেন্ট বর্ডার) */}
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            <div className="bg-green-50 border border-green-200 border-t-4 border-t-green-600 rounded-xl p-3 text-center shadow-xs">
-              <div className="text-xs text-green-700 font-semibold">{selectedMonth} {selectedYear} আদায়</div>
-              <div className="text-xl font-bold text-green-800 mt-1">{paidCount * 50} ৳</div>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6">
+            <div className="bg-green-50 border border-green-200 border-t-4 border-t-green-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
+              <div className="text-[11px] sm:text-xs text-green-700 font-semibold">{selectedMonth} {selectedYear} আদায়</div>
+              <div className="text-lg sm:text-xl font-bold text-green-800 mt-0.5 sm:mt-1">{paidCount * 50} ৳</div>
               <div className="text-[11px] text-green-600">{paidCount} জন পরিশোধ করেছেন</div>
             </div>
-            <div className="bg-red-50 border border-red-200 border-t-4 border-t-red-600 rounded-xl p-3 text-center shadow-xs">
-              <div className="text-xs text-red-700 font-semibold">{selectedMonth} {selectedYear} বাকি</div>
-              <div className="text-xl font-bold text-red-800 mt-1">{dueCount * 50} ৳</div>
+            <div className="bg-red-50 border border-red-200 border-t-4 border-t-red-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
+              <div className="text-[11px] sm:text-xs text-red-700 font-semibold">{selectedMonth} {selectedYear} বাকি</div>
+              <div className="text-lg sm:text-xl font-bold text-red-800 mt-0.5 sm:mt-1">{dueCount * 50} ৳</div>
               <div className="text-[11px] text-red-600">{dueCount} জনের বাকি</div>
             </div>
           </div>
 
-          <div className="relative mb-5">
+          <div className="relative mb-4 sm:mb-5">
             <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400 text-sm">
               🔍
             </span>

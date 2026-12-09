@@ -116,14 +116,16 @@ export default function ExpensesPage() {
         throw new Error('Sheet fetch failed');
       }
 
-      let upcomingPujaName = '';
+      let targetPujaName = '';
       if (syncUpcoming && upcomingRes && upcomingRes.ok) {
         const upText = await upcomingRes.text();
         const upRows = parseCSV(upText);
         if (upRows.length >= 2) {
           const upCols = upRows[1];
-          if (upCols[0]) upcomingPujaName = upCols[0];
-          const yearMatch = (upCols[2] || upCols[1] || '').match(/[০-৯\d]{4}/)?.[0];
+          // Column G (index 6) = ডিফল্ট পূজা, Column H (index 7) = ডিফল্ট বছর
+          targetPujaName = upCols[6] || upCols[0] || '';
+          const yearSource = upCols[7] || upCols[2] || upCols[1] || '';
+          const yearMatch = yearSource.match(/[০-৯\d]{4}/)?.[0];
           const convertedYear = toNumber(yearMatch);
           if (convertedYear) setSelectedYear(convertedYear);
         }
@@ -165,14 +167,14 @@ export default function ExpensesPage() {
       }
       setPronamiRecords(parsedPronami);
 
-      if (syncUpcoming && upcomingPujaName) {
+      if (syncUpcoming && targetPujaName) {
         const allPujas = Array.from(
           new Set([...defaultPujas, ...parsedExpenses.map((e) => e.puja).filter(Boolean)])
         );
-        const normUp = normalizePuja(upcomingPujaName);
+        const normTarget = normalizePuja(targetPujaName);
         const matchedPuja =
-          allPujas.find((p) => normalizePuja(p) === normUp) ||
-          allPujas.find((p) => normUp.includes(normalizePuja(p)) || normalizePuja(p).includes(normUp));
+          allPujas.find((p) => normalizePuja(p) === normTarget) ||
+          allPujas.find((p) => normTarget.includes(normalizePuja(p)) || normalizePuja(p).includes(normTarget));
         if (matchedPuja) setSelectedPuja(matchedPuja);
       }
     } catch (error) {
@@ -339,10 +341,10 @@ export default function ExpensesPage() {
         />
       </div>
 
-      <div className="max-w-4xl mx-auto py-6 md:py-8 px-2.5 sm:px-4 relative z-10">
+      <div className="max-w-4xl mx-auto py-3 sm:py-6 md:py-8 px-2.5 sm:px-4 relative z-10">
         
         {/* টপ বার */}
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-5 print:hidden">
+        <div className="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 mb-3 sm:mb-5 print:hidden">
           <Link href="/" className="inline-flex items-center text-purple-700 hover:text-purple-900 font-medium text-xs sm:text-sm">
             ← হোমে ফিরে যান
           </Link>
@@ -351,7 +353,7 @@ export default function ExpensesPage() {
             <button
               onClick={() => window.print()}
               title="তালিকাটি প্রিন্ট বা PDF হিসেবে সেভ করুন"
-              className="text-[11px] sm:text-xs bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 sm:px-3.5 py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-2xs cursor-pointer"
+              className="text-[11px] sm:text-xs bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-2xs cursor-pointer"
             >
               <span>🖨️</span> প্রিন্ট / PDF
             </button>
@@ -360,7 +362,7 @@ export default function ExpensesPage() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   onClick={openAddModal}
-                  className="text-[11px] sm:text-xs bg-purple-700 hover:bg-purple-800 text-white px-2.5 sm:px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs bg-purple-700 hover:bg-purple-800 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
                 >
                   <span>+</span> নতুন খরচ
                 </button>
@@ -368,13 +370,13 @@ export default function ExpensesPage() {
                   href={EXPENSES_EDIT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] sm:text-xs bg-green-600 hover:bg-green-700 text-white px-2.5 sm:px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
+                  className="text-[11px] sm:text-xs bg-green-600 hover:bg-green-700 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
                 >
                   <span>📊</span> শিট এডিট
                 </a>
                 <button
                   onClick={handleAdminLogout}
-                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1.5 rounded-full cursor-pointer"
+                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1 sm:py-1.5 rounded-full cursor-pointer"
                 >
                   লগআউট
                 </button>
@@ -382,7 +384,7 @@ export default function ExpensesPage() {
             ) : (
               <button
                 onClick={() => setShowPinModal(true)}
-                className="text-[11px] sm:text-xs text-purple-700 hover:text-purple-900 bg-purple-50 border border-purple-200 px-2.5 sm:px-3.5 py-1.5 rounded-full font-semibold transition cursor-pointer"
+                className="text-[11px] sm:text-xs text-purple-700 hover:text-purple-900 bg-purple-50 border border-purple-200 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full font-semibold transition cursor-pointer"
               >
                 🔒 অ্যাডমিন
               </button>
@@ -392,32 +394,31 @@ export default function ExpensesPage() {
               onClick={() => fetchData(false)}
               disabled={isLoading}
               title="নতুন ডাটা লোড করতে ক্লিক করুন"
-              className="text-[11px] sm:text-xs bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 px-2.5 sm:px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
+              className="text-[11px] sm:text-xs bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
             >
               <span className={isLoading ? 'animate-spin' : ''}>🔄</span> {isLoading ? '...' : 'রিফ্রেশ'}
             </button>
           </div>
         </div>
 
-        {/* হেডার ব্যানার */}
-{/* হেডার ব্যানার */}
-        <div className="bg-gradient-to-r from-purple-700 to-indigo-600 print:bg-none print:bg-transparent print:border-2 print:border-purple-700 print:shadow-none text-white print:text-gray-900 p-5 md:p-8 rounded-3xl shadow-md mb-6">
+        {/* হেডার ব্যানার (মোবাইলে কম্প্যাক্ট) */}
+        <div className="bg-gradient-to-r from-purple-700 to-indigo-600 print:bg-none print:bg-transparent print:border-2 print:border-purple-700 print:shadow-none text-white print:text-gray-900 p-3.5 sm:p-5 md:p-8 rounded-2xl sm:rounded-3xl shadow-md mb-4 sm:mb-6">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 print:hidden">
-              <span className="bg-white/20 text-purple-200 text-[11px] px-2.5 py-0.5 rounded font-bold">ব্যয়-বিবরণ</span>
+            <div className="flex items-center gap-1.5 sm:gap-2 print:hidden">
+              <span className="bg-white/20 text-purple-200 text-[10px] sm:text-[11px] px-2 py-0.5 sm:px-2.5 rounded font-bold">ব্যয়-বিবরণ</span>
               <span className="bg-green-500/80 text-white text-[10px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
                 <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping"></span> লাইভ হিসাব
               </span>
             </div>
-            <span className="text-[11px] text-purple-200 print:text-gray-700 font-semibold">
+            <span className="text-[10px] sm:text-[11px] text-purple-200 print:text-gray-700 font-semibold">
               নবজাগরণ একতা সংঘ
             </span>
           </div>
 
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold mt-2 print:text-purple-800">
+          <h1 className="text-lg sm:text-2xl md:text-3xl font-extrabold mt-1 sm:mt-2 leading-tight print:text-purple-800">
             নবীন মহাজন পাড়া — {selectedPuja} ({selectedYear})
           </h1>
-          <p className="text-purple-100 print:text-gray-700 text-xs sm:text-sm mt-1">
+          <p className="text-purple-100 print:text-gray-700 text-[11px] sm:text-xs md:text-sm mt-0.5 sm:mt-1 leading-snug">
             ব্যয়ের পূর্ণাঙ্গ বিবরণী ও অবশিষ্ট তহবিলের হিসাব খাতা
           </p>
         </div>
@@ -426,10 +427,10 @@ export default function ExpensesPage() {
         <div className="bg-white/95 print:bg-transparent rounded-2xl shadow print:shadow-none border border-gray-100 p-3 sm:p-5 md:p-6">
           
           {/* ফিল্টার */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-5 pb-4 border-b print:hidden">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5 pb-3 sm:pb-4 border-b print:hidden">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-gray-800">📋 {pujaHeading} হিসাব</h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-[11px] sm:text-xs text-gray-500">
                 পূজা ও বছর পরিবর্তন করে আর্থিক বিবরণী দেখুন।
               </p>
             </div>
@@ -464,23 +465,23 @@ export default function ExpensesPage() {
           </div>
 
           {/* ৩টি কার্ড */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-5">
             
-            <div className="bg-blue-50/90 border border-blue-200 rounded-xl p-2.5 sm:p-4 text-center">
+            <div className="bg-blue-50/90 border border-blue-200 rounded-xl p-2 sm:p-4 text-center">
               <span className="text-[10px] sm:text-xs text-blue-700 font-bold uppercase block">মোট আদায়</span>
               <div className="text-sm sm:text-2xl font-black text-blue-900 mt-0.5">
                 {totalIncome} ৳
               </div>
             </div>
 
-            <div className="bg-red-50/90 border border-red-200 rounded-xl p-2.5 sm:p-4 text-center">
+            <div className="bg-red-50/90 border border-red-200 rounded-xl p-2 sm:p-4 text-center">
               <span className="text-[10px] sm:text-xs text-red-700 font-bold uppercase block">মোট খরচ</span>
               <div className="text-sm sm:text-2xl font-black text-red-900 mt-0.5">
                 {totalExpense} ৳
               </div>
             </div>
 
-            <div className={`rounded-xl p-2.5 sm:p-4 text-center border ${
+            <div className={`rounded-xl p-2 sm:p-4 text-center border ${
               netBalance >= 0 
                 ? 'bg-green-50/90 border-green-200' 
                 : 'bg-amber-50/90 border-amber-300'

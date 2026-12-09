@@ -1,6 +1,7 @@
 import { Geist } from "next/font/google";
 import "./globals.css";
 import MobileBottomNav from "@/components/MobileBottomNav";
+import ParaBot from "@/components/ParaBot";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -65,6 +66,9 @@ export default function RootLayout({ children }) {
 
         {/* মোবাইলের জন্য সব পেজে স্থায়ী বটম নেভিগেশন বার */}
         <MobileBottomNav />
+
+        {/* হোম পেজে ভাসমান AI সহায়ক */}
+        <ParaBot />
 
       </body>
     </html>

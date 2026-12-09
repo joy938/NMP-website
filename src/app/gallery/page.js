@@ -248,28 +248,28 @@ export default function GalleryPage() {
     <main className="min-h-screen bg-gray-50 text-gray-800">
       <Navbar />
 
-      <div className="max-w-6xl mx-auto py-8 px-4">
+      <div className="max-w-6xl mx-auto py-3 sm:py-8 px-3 sm:px-4">
         
         {/* টপ বার */}
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
-          <Link href="/" className="inline-flex items-center text-red-600 hover:text-red-800 font-medium text-sm">
+        <div className="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 mb-3 sm:mb-6">
+          <Link href="/" className="inline-flex items-center text-red-600 hover:text-red-800 font-medium text-xs sm:text-sm">
             ← হোমে ফিরে যান
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {isAdmin ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <a
                   href={GOOGLE_SHEET_EDIT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs bg-red-700 hover:bg-red-800 text-white px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
+                  className="text-[11px] sm:text-xs bg-red-700 hover:bg-red-800 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
                 >
                   <span>📊</span> শিটে ছবি যোগ করুন
                 </a>
                 <button
                   onClick={handleAdminLogout}
-                  className="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-full cursor-pointer"
+                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full cursor-pointer"
                 >
                   লগআউট
                 </button>
@@ -277,7 +277,7 @@ export default function GalleryPage() {
             ) : (
               <button
                 onClick={() => setShowPinModal(true)}
-                className="text-xs text-red-700 hover:text-red-900 bg-red-50 border border-red-200 px-3.5 py-1.5 rounded-full font-semibold transition cursor-pointer"
+                className="text-[11px] sm:text-xs text-red-700 hover:text-red-900 bg-red-50 border border-red-200 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full font-semibold transition cursor-pointer"
               >
                 🔒 অ্যাডমিন
               </button>
@@ -287,27 +287,27 @@ export default function GalleryPage() {
               onClick={() => fetchGalleryData(false)}
               disabled={isLoading}
               title="নতুন ছবি লোড করতে ক্লিক করুন"
-              className="text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
+              className="text-[11px] sm:text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
             >
               <span className={isLoading ? 'animate-spin' : ''}>🔄</span> {isLoading ? 'লোড...' : 'রিফ্রেশ'}
             </button>
           </div>
         </div>
 
-        {/* হেডার ব্যানার + ছবি আপলোড বাটন */}
-        <div className="bg-gradient-to-r from-red-700 via-amber-600 to-red-700 text-white p-7 md:p-9 rounded-3xl shadow-lg mb-8 text-center">
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight">
+        {/* হেডার ব্যানার + ছবি আপলোড বাটন (মোবাইলে কম্প্যাক্ট) */}
+        <div className="bg-gradient-to-r from-red-700 via-amber-600 to-red-700 text-white p-4 sm:p-7 md:p-9 rounded-2xl sm:rounded-3xl shadow-lg mb-4 sm:mb-8 text-center">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl font-black tracking-tight">
             ফটো গ্যালারি
           </h1>
-          <p className="text-amber-100 text-xs md:text-sm mt-2 max-w-md mx-auto">
+          <p className="text-amber-100 text-[11px] sm:text-xs md:text-sm mt-1 sm:mt-2 max-w-md mx-auto leading-snug">
             আমাদের নবীন মহাজন পাড়ার সকল পূজা ও মহোৎসবের আনন্দঘন মুহূর্তের আলোকচিত্রমালা।
           </p>
-          <div className="mt-5">
+          <div className="mt-3 sm:mt-5">
             <a
               href={PHOTO_UPLOAD_FORM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-white text-red-700 hover:bg-amber-50 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-md transition active:scale-95"
+              className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-red-700 hover:bg-amber-50 font-bold text-xs sm:text-sm px-4 py-2 sm:px-5 sm:py-2.5 rounded-full shadow-md transition active:scale-95"
             >
               <span>📸</span> আপনার তোলা ছবি যোগ করুন
             </a>
@@ -315,14 +315,14 @@ export default function GalleryPage() {
         </div>
 
         {/* অ্যালবাম ফিল্টার */}
-        <div className="w-fit max-w-full mx-auto flex items-center gap-2 mb-8 overflow-x-auto pb-2">
+        <div className="w-fit max-w-full mx-auto flex items-center gap-1.5 sm:gap-2 mb-4 sm:mb-8 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {albums.map((album) => {
             const isActive = selectedAlbum === album;
             return (
               <button
                 key={album}
                 onClick={() => handleAlbumChange(album)}
-                className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs md:text-sm font-bold transition shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
                   isActive
                     ? 'bg-red-700 text-white shadow-md'
                     : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
@@ -334,7 +334,7 @@ export default function GalleryPage() {
           })}
         </div>
 
-        {/* ছবি গ্রিড (সিনেম্যাটিক গ্রেডিয়েন্ট কার্ড) */}
+        {/* ছবি গ্রিড (সিনেম্যাটিক গ্রেডিয়েন্ট কার্ড) */}
         {isLoading ? (
           <div className="py-20 text-center text-gray-500 text-sm flex flex-col items-center gap-2">
             <Loader />
@@ -378,7 +378,7 @@ export default function GalleryPage() {
                       }`}
                     />
 
-                    {/* সিনেম্যাটিক নিচের ডার্ক গ্রেডিয়েন্ট ওভারলে */}
+                    {/* সিনেম্যাটিক নিচের ডার্ক গ্রেডিয়েন্ট ওভারলে */}
                     <div
                       aria-hidden="true"
                       className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none"
@@ -406,7 +406,7 @@ export default function GalleryPage() {
                       )}
                     </div>
 
-                    {/* বড় করে দেখার আইকন */}
+                    {/* বড় করে দেখার আইকন */}
                     <span
                       className="absolute bottom-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white text-sm flex items-center justify-center shadow-md group-hover:bg-red-600 group-hover:border-red-500 group-hover:scale-110 transition duration-200"
                       title="বড় করে দেখুন"

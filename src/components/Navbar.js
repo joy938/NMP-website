@@ -13,7 +13,6 @@ export default function Navbar() {
     setIsOpen(false);
   }, [pathname]);
 
-  // নেভবারে 'পূজার খরচ' সহ পূর্ণাঙ্গ মেনু তালিকা
   const navLinks = [
     { name: 'হোম', href: '/' },
     { name: 'পূজার সময়সূচী', href: '/schedule' },
@@ -22,6 +21,7 @@ export default function Navbar() {
     { name: 'পূজার খরচ', href: '/expenses' },
     { name: 'গ্যালারি', href: '/gallery' },
     { name: 'স্মরণিকা', href: '/smaranika' },
+    { name: 'খেলা', href: '/play' },
   ];
 
   const checkActive = (href) =>
@@ -42,7 +42,7 @@ export default function Navbar() {
           নবীন মহাজন পাড়া
         </Link>
 
-        {/* ল্যাপটপ/ডেস্কটপ মেনু (৭টি অপশন) */}
+        {/* ল্যাপটপ/ডেস্কটপ মেনু */}
         <div className="hidden md:flex items-center space-x-1 lg:space-x-2 text-sm">
           {navLinks.map((link) => {
             const isActive = checkActive(link.href);
@@ -79,7 +79,6 @@ export default function Navbar() {
       {/* মোবাইল ড্রপডাউন মেনু (ডানপাশের নির্ধারিত অংশে ফ্লোটিং কার্ড) */}
       {isOpen && (
         <>
-          {/* বাইরে ট্যাপ করলে মেনু বন্ধ করার ব্যাকড্রপ */}
           <div
             onClick={() => setIsOpen(false)}
             className="md:hidden fixed inset-0 top-16 z-40 bg-black/25"

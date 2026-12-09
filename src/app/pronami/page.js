@@ -50,7 +50,7 @@ export default function PronamiPage() {
   const [dueCopied, setDueCopied] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState(null);
 
-  const fetchGoogleSheetData = async (silent = false) => {
+  const fetchGoogleSheetData = async (silent = false, syncDefault = true) => {
     if (!silent) setIsLoading(true);
     setIsError(false);
     try {
@@ -59,7 +59,7 @@ export default function PronamiPage() {
         fetch(`${UPCOMING_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
       ]);
 
-      let upcomingPujaName = '';
+      let targetPujaName = '';
       let detectedYear = null;
       if (upcomingRes && upcomingRes.ok) {
         const upText = await upcomingRes.text();
@@ -68,12 +68,14 @@ export default function PronamiPage() {
           const upCols = upLines[1].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map((v) =>
             v.replace(/^"|"$/g, '').replace(/""/g, '"').trim()
           );
-          if (upCols[0]) upcomingPujaName = upCols[0];
-          const yearMatch = (upCols[2] || upCols[1] || '').match(/[০-৯\d]{4}/)?.[0];
+          // Column G (index 6) = ডিফল্ট পূজা, Column H (index 7) = ডিফল্ট বছর
+          targetPujaName = upCols[6] || upCols[0] || '';
+          const yearSource = upCols[7] || upCols[2] || upCols[1] || '';
+          const yearMatch = yearSource.match(/[০-৯\d]{4}/)?.[0];
           const convertedYear = toNumber(yearMatch);
           if (convertedYear) {
             detectedYear = convertedYear;
-            setSelectedYear(convertedYear);
+            if (syncDefault) setSelectedYear(convertedYear);
           }
         }
       }
@@ -105,15 +107,15 @@ export default function PronamiPage() {
       setRecords(parsedRecords);
 
       let matchedPuja = null;
-      if (upcomingPujaName) {
+      if (targetPujaName) {
         const allPujas = Array.from(
           new Set([...defaultPujas, ...parsedRecords.map((r) => r.puja).filter(Boolean)])
         );
-        const normUp = normalizePuja(upcomingPujaName);
+        const normTarget = normalizePuja(targetPujaName);
         matchedPuja =
-          allPujas.find((p) => normalizePuja(p) === normUp) ||
-          allPujas.find((p) => normUp.includes(normalizePuja(p)) || normalizePuja(p).includes(normUp));
-        if (matchedPuja) setSelectedPuja(matchedPuja);
+          allPujas.find((p) => normalizePuja(p) === normTarget) ||
+          allPujas.find((p) => normTarget.includes(normalizePuja(p)) || normalizePuja(p).includes(normTarget));
+        if (matchedPuja && syncDefault) setSelectedPuja(matchedPuja);
       }
 
       try {
@@ -154,7 +156,7 @@ export default function PronamiPage() {
       }
     } catch {}
 
-    fetchGoogleSheetData(hasCache);
+    fetchGoogleSheetData(hasCache, true);
   }, []);
 
   const handleAdminLogin = (e) => {
@@ -246,7 +248,7 @@ export default function PronamiPage() {
   const personTotalDue = personYearPujas.reduce((s, x) => s + x.due, 0);
 
   return (
-   <main className="min-h-screen bg-gray-50 print:bg-transparent text-gray-800 relative">
+    <main className="min-h-screen bg-gray-50 print:bg-transparent text-gray-800 relative">
       <div className="print:hidden">
         <Navbar />
       </div>
@@ -260,10 +262,10 @@ export default function PronamiPage() {
         />
       </div>
 
-      <div className="max-w-4xl mx-auto py-6 md:py-8 px-2.5 sm:px-4 relative z-10">
+      <div className="max-w-4xl mx-auto py-3 sm:py-6 md:py-8 px-2.5 sm:px-4 relative z-10">
         
         {/* টপ বার */}
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-5 print:hidden">
+        <div className="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 mb-3 sm:mb-5 print:hidden">
           <Link href="/" className="inline-flex items-center text-amber-700 hover:text-amber-900 font-medium text-xs sm:text-sm">
             ← হোমে ফিরে যান
           </Link>
@@ -272,7 +274,7 @@ export default function PronamiPage() {
             <button
               onClick={() => window.print()}
               title="তালিকাটি প্রিন্ট বা PDF হিসেবে সেভ করুন"
-              className="text-[11px] sm:text-xs bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 sm:px-3.5 py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-2xs cursor-pointer"
+              className="text-[11px] sm:text-xs bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-2xs cursor-pointer"
             >
               <span>🖨️</span> প্রিন্ট / PDF
             </button>
@@ -281,7 +283,7 @@ export default function PronamiPage() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   onClick={handleCopyDueList}
-                  className="text-[11px] sm:text-xs bg-amber-600 hover:bg-amber-700 text-white px-2.5 sm:px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
+                  className="text-[11px] sm:text-xs bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm cursor-pointer"
                 >
                   {dueCopied ? '✓ কপি হয়েছে!' : '📋 বকেয়া কপি'}
                 </button>
@@ -289,13 +291,13 @@ export default function PronamiPage() {
                   href={GOOGLE_SHEET_EDIT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] sm:text-xs bg-green-600 hover:bg-green-700 text-white px-2.5 sm:px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
+                  className="text-[11px] sm:text-xs bg-green-600 hover:bg-green-700 text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
                 >
                   <span>📊</span> শিট এডিট
                 </a>
                 <button
                   onClick={handleAdminLogout}
-                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1.5 rounded-full cursor-pointer"
+                  className="text-[11px] sm:text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2.5 py-1 sm:py-1.5 rounded-full cursor-pointer"
                 >
                   লগআউট
                 </button>
@@ -303,53 +305,53 @@ export default function PronamiPage() {
             ) : (
               <button
                 onClick={() => setShowPinModal(true)}
-                className="text-[11px] sm:text-xs text-amber-800 hover:text-amber-950 bg-amber-100/80 border border-amber-300 px-2.5 sm:px-3 py-1.5 rounded-full font-semibold transition cursor-pointer"
+                className="text-[11px] sm:text-xs text-amber-800 hover:text-amber-950 bg-amber-100/80 border border-amber-300 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition cursor-pointer"
               >
                 🔒 অ্যাডমিন
               </button>
             )}
 
             <button
-              onClick={() => fetchGoogleSheetData(false)}
+              onClick={() => fetchGoogleSheetData(false, false)}
               disabled={isLoading}
               title="নতুন ডাটা লোড করতে ক্লিক করুন"
-              className="text-[11px] sm:text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 sm:px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
+              className="text-[11px] sm:text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
             >
               <span className={isLoading ? 'animate-spin' : ''}>🔄</span> {isLoading ? '...' : 'রিফ্রেশ'}
             </button>
           </div>
         </div>
 
-        {/* হেডার ব্যানার */}
-        <div className="bg-gradient-to-r from-amber-600 to-red-600 print:bg-none print:bg-transparent print:border-2 print:border-red-700 print:shadow-none text-white print:text-gray-900 p-5 md:p-8 rounded-3xl shadow-md mb-6">
+        {/* হেডার ব্যানার (মোবাইলে কম্প্যাক্ট) */}
+        <div className="bg-gradient-to-r from-amber-600 to-red-600 print:bg-none print:bg-transparent print:border-2 print:border-red-700 print:shadow-none text-white print:text-gray-900 p-3.5 sm:p-5 md:p-8 rounded-2xl sm:rounded-3xl shadow-md mb-4 sm:mb-6">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 print:hidden">
-              <span className="bg-amber-800/60 text-yellow-200 text-[11px] px-2.5 py-0.5 rounded font-bold">হিসাব-নিকাশ</span>
+            <div className="flex items-center gap-1.5 sm:gap-2 print:hidden">
+              <span className="bg-amber-800/60 text-yellow-200 text-[10px] sm:text-[11px] px-2 py-0.5 sm:px-2.5 rounded font-bold">হিসাব-নিকাশ</span>
               <span className="bg-green-500/80 text-white text-[10px] px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
                 <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping"></span> লাইভ শিট
               </span>
             </div>
-            <span className="text-[11px] text-amber-200 print:text-gray-700 font-semibold">
+            <span className="text-[10px] sm:text-[11px] text-amber-200 print:text-gray-700 font-semibold">
               নবজাগরণ একতা সংঘ
             </span>
           </div>
           
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold mt-2 print:text-red-800">
+          <h1 className="text-lg sm:text-2xl md:text-3xl font-extrabold mt-1 sm:mt-2 leading-tight print:text-red-800">
             নবীন মহাজন পাড়া — {selectedPuja} ({selectedYear})
           </h1>
-          <p className="text-amber-100 print:text-gray-700 text-xs sm:text-sm mt-1">
+          <p className="text-amber-100 print:text-gray-700 text-[11px] sm:text-xs md:text-sm mt-0.5 sm:mt-1 leading-snug">
             পূজার প্রণামী ও চাঁদা আদায়ের পূর্ণাঙ্গ খাতা
           </p>
         </div>
 
         {/* মূল বক্স */}
-       <div className="bg-white/95 print:bg-transparent rounded-2xl shadow print:shadow-none border border-gray-100 p-3 sm:p-5 md:p-6">
+        <div className="bg-white/95 print:bg-transparent rounded-2xl shadow print:shadow-none border border-gray-100 p-3 sm:p-5 md:p-6">
           
           {/* ফিল্টার */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-5 pb-4 border-b print:hidden">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5 pb-3 sm:pb-4 border-b print:hidden">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-gray-800">📋 প্রণামীর তালিকা</h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-[11px] sm:text-xs text-gray-500">
                 পূজা ও বছর নির্বাচন করুন (যেকোনো নামে ট্যাপ করলে ওই বছরের সব পূজার হিসাব দেখাবে)।
               </p>
             </div>
@@ -384,18 +386,18 @@ export default function PronamiPage() {
           </div>
 
           {/* সামারি কার্ড (ফিনটেক টপ অ্যাকসেন্ট বর্ডার) */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-5">
-            <div className="bg-blue-50/90 print:bg-transparent border border-blue-200 border-t-4 border-t-blue-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-5">
+            <div className="bg-blue-50/90 print:bg-transparent border border-blue-200 border-t-4 border-t-blue-600 rounded-xl p-2 sm:p-3 text-center shadow-xs">
               <div className="text-[10px] sm:text-xs text-blue-700 font-semibold">ধার্য টাকা</div>
-              <div className="text-base sm:text-xl font-bold text-blue-800 mt-0.5">{totalPledged} ৳</div>
+              <div className="text-sm sm:text-xl font-bold text-blue-800 mt-0.5">{totalPledged} ৳</div>
             </div>
-            <div className="bg-green-50/90 print:bg-transparent border border-green-200 border-t-4 border-t-green-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
+            <div className="bg-green-50/90 print:bg-transparent border border-green-200 border-t-4 border-t-green-600 rounded-xl p-2 sm:p-3 text-center shadow-xs">
               <div className="text-[10px] sm:text-xs text-green-700 font-semibold">মোট আদায়</div>
-              <div className="text-base sm:text-xl font-bold text-green-800 mt-0.5">{totalPaid} ৳</div>
+              <div className="text-sm sm:text-xl font-bold text-green-800 mt-0.5">{totalPaid} ৳</div>
             </div>
-            <div className="bg-red-50/90 print:bg-transparent border border-red-200 border-t-4 border-t-red-600 rounded-xl p-2.5 sm:p-3 text-center shadow-xs">
+            <div className="bg-red-50/90 print:bg-transparent border border-red-200 border-t-4 border-t-red-600 rounded-xl p-2 sm:p-3 text-center shadow-xs">
               <div className="text-[10px] sm:text-xs text-red-700 font-semibold">মোট বকেয়া</div>
-              <div className="text-base sm:text-xl font-bold text-red-800 mt-0.5">{totalDue} ৳</div>
+              <div className="text-sm sm:text-xl font-bold text-red-800 mt-0.5">{totalDue} ৳</div>
             </div>
           </div>
 
