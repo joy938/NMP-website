@@ -22,13 +22,13 @@ export default function PlayHubPage() {
   const [activeGame, setActiveGame] = useState('bubble');
 
   const games = [
-    { id: 'bubble', name: '🫧 Bubble Shooter' },
+    { id: 'bubble', name: '🫧 বাবল শ্যুটার' },
     { id: 'tictactoe', name: '🪔 কাটাকুটি' },
     { id: 'stack', name: '🧱 মিনার সাজাও' },
   ];
 
   return (
-    <main className="min-h-screen text-gray-800">
+    <main className="min-h-screen pb-28 text-gray-800">
       <Navbar />
 
       <div className="max-w-2xl mx-auto py-6 px-4">

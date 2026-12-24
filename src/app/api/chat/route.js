@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { parseCSV } from '@/lib/csv';
 
 const SHEETS = {
   upcoming: 'https://docs.google.com/spreadsheets/d/1MfcYYDbAsRddIz5zszFvcT9EzIX-8QZ8KTs8doOyW1Q/export?format=csv',
@@ -16,6 +17,7 @@ const SHEETS = {
 const UNANSWERED_LOG_URL =
   'https://script.google.com/macros/s/AKfycbweQSVrBfEPINbO8d9IqIsOdL5Tz_djE6_BIxXx4zcfF0TCGYDql8Oi5fS4w_wc3pXr/exec';
 
+const CACHE_TTL_MS = 5 * 60 * 1000; // ৫ মিনিট
 let contextCache = { text: '', fetchedAt: 0 };
 
 const normalizeBn = (str) => String(str || '').normalize('NFC').toLowerCase().trim();
@@ -27,49 +29,20 @@ const toNum = (str) => {
   return Number(en) || 0;
 };
 
-const parseCSV = (text) => {
-  const rows = [];
-  let row = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
-    if (ch === '"') {
-      if (inQuotes && next === '"') {
-        cell += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === ',' && !inQuotes) {
-      row.push(cell.trim());
-      cell = '';
-    } else if ((ch === '\r' || ch === '\n') && !inQuotes) {
-      if (ch === '\r' && next === '\n') i++;
-      row.push(cell.trim());
-      if (row.some((c) => c !== '')) rows.push(row);
-      row = [];
-      cell = '';
-    } else {
-      cell += ch;
-    }
-  }
-  if (cell !== '' || row.length > 0) {
-    row.push(cell.trim());
-    if (row.some((c) => c !== '')) rows.push(row);
-  }
-  return rows;
-};
-
 async function fetchCSV(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
   try {
-    const res = await fetch(`${url}&t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(`${url}&t=${Date.now()}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
     if (!res.ok) return [];
     return parseCSV(await res.text());
   } catch {
     return [];
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -92,7 +65,7 @@ async function logUnansweredQuestion(question) {
 
 async function getLiveSiteContext() {
   const now = Date.now();
-  if (contextCache.text && now - contextCache.fetchedAt < 60 * 1000) {
+  if (contextCache.text && now - contextCache.fetchedAt < CACHE_TTL_MS) {
     return contextCache.text;
   }
 
@@ -129,7 +102,7 @@ async function getLiveSiteContext() {
     upcomingText = `নাম: ${c[0] || ''}, বাংলা তারিখ: ${c[1] || ''}, কাউন্টডাউন তারিখ: ${c[2] || ''}, স্থান: ${c[3] || ''}, বার্তা: ${c[4] || ''}, বিশেষ ঘোষণা: ${c[5] || 'নেই'}`;
   }
 
-  // ২. মূল ও দৈনিক পূজার সময়সূচি (gid=0)
+  // ২. মূল ও দৈনিক পূজার সময়সূচি (gid=0)
   const mainScheduleList = schedMainRows
     .slice(1)
     .filter((r) => r.some((cell) => cell))
@@ -242,7 +215,7 @@ async function getLiveSiteContext() {
 ওয়েবসাইট: নবীন মহাজন পাড়া ও নবজাগরণ একতা সংঘ (প্রতিষ্ঠা: ২০২৪)
 
 ওয়েবসাইটের পেজসমূহ:
-- হোম (/), পূজার সময়সূচী (/schedule), সংঘের বিবরণ ও চাঁদা (/sangha), সংঘের খরচ (/sangha/expenses), পূজার প্রণামী (/pronami), পূজার খরচ (/expenses), গ্যালারি (/gallery), স্মরণিকা (/smaranika), খেলার আসর (/play - প্রদীপ ধরো, কাটাকুটি ও মিনার সাজাও)।
+- হোম (/), পূজার সময়সূচী (/schedule), সংঘের বিবরণ ও চাঁদা (/sangha), সংঘের খরচ (/sangha/expenses), পূজার প্রণামী (/pronami), পূজার খরচ (/expenses), গ্যালারি (/gallery), স্মরণিকা (/smaranika), খেলার আসর (/play - Bubble Shooter, কাটাকুটি ও মিনার সাজাও)।
 
 আসন্ন পূজা:
 ${upcomingText}
@@ -331,24 +304,32 @@ ${siteContext}`;
       { role: 'user', parts: [{ text: message }] },
     ];
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 2048,
-            thinkingConfig: {
-              thinkingLevel: 'minimal',
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    let geminiRes;
+    try {
+      geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 2048,
+              thinkingConfig: {
+                thinkingLevel: 'minimal',
+              },
             },
-          },
-        }),
-      }
-    );
+          }),
+        }
+      );
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (geminiRes.status === 429) {
       return NextResponse.json(

@@ -3,20 +3,23 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import Loader from '@/components/Loader';
+import { parseCSV } from '../../lib/csv';
+import { readCache, writeCache } from '../../lib/cache';
 
 const ADMIN_PIN = '0000';
+const CACHE_KEY = 'nmp_cache_smaranika';
 const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/gviz/tq?tqx=out:csv&gid=0';
 const GOOGLE_SHEET_EDIT_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/edit?usp=sharing';
 const FORM_RESPONSES_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/edit#gid=885182989';
 const FORM_URL = 'https://forms.gle/EB5DWj56avu6H58r5';
 
-// গুগল ড্রাইভ লিংককে স্বয়ংক্রিয়ভাবে সরাসরি ছবিতে রূপান্তর করার ফাংশন
+// গুগল ড্রাইভ লিংককে সরাসরি ফাস্ট lh3 ইমেজ লিংকে রূপান্তর (w400 = ছোট ও দ্রুত)
 const formatImageUrl = (url) => {
   if (!url) return '';
-  const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
+  const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|thumbnail\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
   const match = url.match(driveRegex);
   if (match && match[1]) {
-    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w800`;
+    return `https://lh3.googleusercontent.com/d/${match[1]}=w400`;
   }
   return url;
 };
@@ -34,43 +37,6 @@ const toEnglishDigits = (str) => {
 const getNumericYear = (yearStr, dateStr = '') => {
   const match = toEnglishDigits(yearStr || dateStr).match(/\b(19\d{2}|20\d{2})\b/);
   return match ? parseInt(match[0], 10) : 0;
-};
-
-const parseCSV = (text) => {
-  const rows = [];
-  let row = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
-
-    if (ch === '"') {
-      if (inQuotes && next === '"') {
-        cell += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === ',' && !inQuotes) {
-      row.push(cell.trim());
-      cell = '';
-    } else if ((ch === '\r' || ch === '\n') && !inQuotes) {
-      if (ch === '\r' && next === '\n') i++;
-      row.push(cell.trim());
-      if (row.some((c) => c !== '')) rows.push(row);
-      row = [];
-      cell = '';
-    } else {
-      cell += ch;
-    }
-  }
-  if (cell !== '' || row.length > 0) {
-    row.push(cell.trim());
-    if (row.some((c) => c !== '')) rows.push(row);
-  }
-  return rows;
 };
 
 // প্রয়াণের তারিখ আজকের তারিখের সাথে মিলছে কি না তা যাচাই
@@ -161,8 +127,8 @@ export default function SmaranikaPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
-  const fetchSmaranikaData = async () => {
-    setIsLoading(true);
+  const fetchSmaranikaData = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     setIsError(false);
     try {
       const response = await fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' });
@@ -193,9 +159,10 @@ export default function SmaranikaPage() {
 
       setSouls(parsed);
       setFailedPhotos({});
+      writeCache(CACHE_KEY, parsed);
     } catch (error) {
       console.error('স্মরণিকা লোড করতে সমস্যা হয়েছে:', error);
-      setIsError(true);
+      if (!silent) setIsError(true);
     } finally {
       setIsLoading(false);
     }
@@ -206,7 +173,15 @@ export default function SmaranikaPage() {
     if (sessionStorage.getItem('nmp_is_admin') === 'true') {
       setIsAdmin(true);
     }
-    fetchSmaranikaData();
+
+    const cached = readCache(CACHE_KEY);
+    if (Array.isArray(cached) && cached.length > 0) {
+      setSouls(cached);
+      setIsLoading(false);
+      fetchSmaranikaData(true);
+    } else {
+      fetchSmaranikaData(false);
+    }
 
     try {
       const savedDiyas = localStorage.getItem('lit_diyas_status');
@@ -302,7 +277,7 @@ export default function SmaranikaPage() {
             )}
 
             <button
-              onClick={fetchSmaranikaData}
+              onClick={() => fetchSmaranikaData(false)}
               disabled={isLoading}
               title="নতুন তথ্য লোড করতে ক্লিক করুন"
               className="text-xs bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-full font-semibold transition flex items-center gap-1 cursor-pointer"
@@ -454,6 +429,8 @@ export default function SmaranikaPage() {
                         <img
                           src={soul.photoUrl}
                           alt={soul.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover rounded-full"
                           onError={() => setFailedPhotos((prev) => ({ ...prev, [soul.key]: true }))}
                         />

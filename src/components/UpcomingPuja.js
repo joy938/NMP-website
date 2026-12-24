@@ -1,10 +1,9 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { readUpcomingCache, fetchUpcomingRow } from '../lib/upcoming';
 
 const ADMIN_PIN = '0000';
-const GOOGLE_SHEET_CSV_URL =
-  'https://docs.google.com/spreadsheets/d/1MfcYYDbAsRddIz5zszFvcT9EzIX-8QZ8KTs8doOyW1Q/gviz/tq?tqx=out:csv';
 const GOOGLE_SHEET_EDIT_URL =
   'https://docs.google.com/spreadsheets/d/1MfcYYDbAsRddIz5zszFvcT9EzIX-8QZ8KTs8doOyW1Q/edit?usp=sharing';
 
@@ -16,43 +15,6 @@ const defaultInfo = {
   notice: 'সকল পাড়াবাসী ও ভক্তবৃন্দকে সপরিবারে উপস্থিত থাকার জন্য বিনীত নিমন্ত্রণ জানানো হচ্ছে।',
 };
 
-const parseCSV = (text) => {
-  const rows = [];
-  let row = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
-
-    if (ch === '"') {
-      if (inQuotes && next === '"') {
-        cell += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === ',' && !inQuotes) {
-      row.push(cell.trim());
-      cell = '';
-    } else if ((ch === '\r' || ch === '\n') && !inQuotes) {
-      if (ch === '\r' && next === '\n') i++;
-      row.push(cell.trim());
-      if (row.some((c) => c !== '')) rows.push(row);
-      row = [];
-      cell = '';
-    } else {
-      cell += ch;
-    }
-  }
-  if (cell !== '' || row.length > 0) {
-    row.push(cell.trim());
-    if (row.some((c) => c !== '')) rows.push(row);
-  }
-  return rows;
-};
-
 const normalizeTargetDate = (raw) => {
   const clean = String(raw || '').trim();
   if (!clean) return defaultInfo.targetDate;
@@ -61,6 +23,14 @@ const normalizeTargetDate = (raw) => {
   const testDate = new Date(withTz);
   return isNaN(testDate.getTime()) ? defaultInfo.targetDate : withTz;
 };
+
+const rowToInfo = (cols) => ({
+  title: cols[0],
+  dateText: cols[1] || 'আসন্ন পূজা',
+  targetDate: normalizeTargetDate(cols[2]),
+  venue: cols[3] || 'নবীন মহাজন পাড়া পূজা প্রাঙ্গণ',
+  notice: cols[4] || 'সকলের উপস্থিতি কামনা করছি।',
+});
 
 export default function UpcomingPuja() {
   const [info, setInfo] = useState(defaultInfo);
@@ -77,32 +47,21 @@ export default function UpcomingPuja() {
       setIsAdmin(true);
     }
 
-    const fetchUpcomingPuja = async () => {
-      try {
-        const response = await fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' });
-        if (!response.ok) return;
+    const cached = readUpcomingCache();
+    if (cached && cached.length >= 4 && cached[0]) {
+      setInfo(rowToInfo(cached));
+    }
 
-        const csvText = await response.text();
-        const rows = parseCSV(csvText);
-
-        if (rows.length >= 2) {
-          const cols = rows[1];
-          if (cols.length >= 4 && cols[0]) {
-            setInfo({
-              title: cols[0],
-              dateText: cols[1] || 'আসন্ন পূজা',
-              targetDate: normalizeTargetDate(cols[2]),
-              venue: cols[3] || 'নবীন মহাজন পাড়া পূজা প্রাঙ্গণ',
-              notice: cols[4] || 'সকলের উপস্থিতি কামনা করছি।',
-            });
-          }
-        }
-      } catch (err) {
-        console.error('গুগল শিট থেকে আসন্ন পূজার তথ্য লোড ব্যর্থ:', err);
+    let active = true;
+    fetchUpcomingRow().then((cols) => {
+      if (active && cols && cols.length >= 4 && cols[0]) {
+        setInfo(rowToInfo(cols));
       }
-    };
+    });
 
-    fetchUpcomingPuja();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

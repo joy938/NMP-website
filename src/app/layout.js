@@ -1,13 +1,8 @@
-import { Geist, Hind_Siliguri } from "next/font/google";
+import { Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import ParaBot from "@/components/ParaBot";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
 
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
@@ -51,8 +46,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="bn" className={`${geistSans.variable} ${hindSiliguri.variable} antialiased`}>
-      <body className="min-h-screen flex flex-col justify-between text-gray-800 font-[family-name:var(--font-hind-siliguri),var(--font-geist-sans),sans-serif]">
+    <html lang="bn" className={`${hindSiliguri.variable} antialiased`}>
+      <body className="min-h-screen flex flex-col justify-between text-gray-800 font-[family-name:var(--font-hind-siliguri),sans-serif]">
         <ServiceWorkerRegister />
 
         <div className="flex-1">

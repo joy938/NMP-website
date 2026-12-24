@@ -2,9 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-
-const UPCOMING_CSV_URL =
-  'https://docs.google.com/spreadsheets/d/1MfcYYDbAsRddIz5zszFvcT9EzIX-8QZ8KTs8doOyW1Q/gviz/tq?tqx=out:csv';
+import { readUpcomingCache, fetchUpcomingRow } from '../lib/upcoming';
 
 const getTimeGreeting = (date) => {
   const hour = date.getHours();
@@ -81,26 +79,21 @@ export default function Banner() {
     setTodayText(getBanglaAndEnglishDate(now));
     setGreetingText(getTimeGreeting(now));
 
-    const fetchNotice = async () => {
-      try {
-        const res = await fetch(`${UPCOMING_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const text = await res.text();
-        const lines = text.trim().split(/\r?\n/);
-        if (lines.length >= 2) {
-          const cols = lines[1]
-            .split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/)
-            .map((v) => v.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
-          if (cols[5]) {
-            setSpecialNotice(cols[5]);
-          }
-        }
-      } catch (err) {
-        console.error('বিশেষ ঘোষণা লোড হয়নি:', err);
-      }
-    };
+    const cached = readUpcomingCache();
+    if (cached && cached[5]) {
+      setSpecialNotice(cached[5]);
+    }
 
-    fetchNotice();
+    let active = true;
+    fetchUpcomingRow().then((cols) => {
+      if (active && cols && cols[5] !== undefined) {
+        setSpecialNotice(cols[5] || '');
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -120,7 +113,7 @@ export default function Banner() {
       )}
 
       <div id="home" className="relative overflow-hidden bg-gradient-to-b from-red-600 to-amber-600 text-white py-14 px-4 text-center">
-        {/* গভীরতা (Depth)-এর জন্য হালকা রেডিয়াল আলোর আভা */}
+        {/* গভীরতা (Depth)-এর জন্য হালকা রেডিয়াল আলোর আভা */}
         <div
           aria-hidden="true"
           className="absolute inset-0 pointer-events-none"
@@ -148,7 +141,7 @@ export default function Banner() {
             নবীন মহাজন পাড়া
           </h1>
 
-          {/* সূক্ষ্ম সোনালি গ্রেডিয়েন্ট ডিভাইডার */}
+          {/* সূক্ষ্ম সোনালি গ্রেডিয়েন্ট ডিভাইডার */}
           <div
             aria-hidden="true"
             className="h-0.5 w-28 sm:w-36 mx-auto mb-3 bg-gradient-to-r from-transparent via-amber-300 to-transparent opacity-90"
@@ -161,7 +154,7 @@ export default function Banner() {
           {/* ব্যানারেই থাকা ৩টি অপশন কার্ড */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto text-left">
             
-            {/* অপশন ১: নবজাগরণ একতা সংঘ (গ্লোয়িং লোগো রিং সহ) */}
+            {/* অপশন ১: নবজাগরণ একতা সংঘ (গ্লোয়িং লোগো রিং সহ) */}
             <Link 
               href="/sangha" 
               className="bg-white text-gray-800 p-5 rounded-2xl shadow-md hover:shadow-2xl hover:-translate-y-2 active:scale-95 transition-all duration-300 border-t-4 border-red-600 flex flex-col justify-between group cursor-pointer"

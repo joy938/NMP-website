@@ -216,6 +216,7 @@
       <button id="m2" onclick="setMode('2p')">2P</button>
       <button id="pauseBtn" onclick="togglePause()" title="Pause/Resume">⏸</button>
       <button onclick="startGame()" title="Restart">↺</button>
+      <button id="fsBtn" onclick="requestToggleFullscreen()" title="Fullscreen">⛶</button>
       <button id="moreBtn" onclick="toggleMenu(event)" aria-label="More options">⋮</button>
     </div>
 
@@ -293,6 +294,7 @@
     const p2FormatEl = document.getElementById('p2Format');
     const ballsEl = document.getElementById('ballsEl');
     const pauseBtn = document.getElementById('pauseBtn');
+    const fsBtn = document.getElementById('fsBtn');
     const moreBtn = document.getElementById('moreBtn');
     const moreMenu = document.getElementById('moreMenu');
     const sndBtn = document.getElementById('sndBtn');
@@ -305,6 +307,25 @@
     const netBannerText = document.getElementById('netBannerText');
     const cdNum = document.getElementById('cdNum');
     const tryNetBtn = document.getElementById('tryNetBtn');
+
+    function requestToggleFullscreen() {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'NMP_TOGGLE_FULLSCREEN' }, '*');
+      } else if (document.documentElement.requestFullscreen) {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'NMP_FULLSCREEN_STATE') {
+        const isFull = Boolean(event.data.isFull);
+        fsBtn.textContent = isFull ? '✕' : '⛶';
+        fsBtn.classList.toggle('active', isFull);
+        resize();
+        draw();
+      }
+    });
 
     const COLORS = ['#ef4444', '#38bdf8', '#22c55e', '#facc15', '#c084fc'];
     const COLS = 9;
@@ -523,6 +544,7 @@
         shotsSinceDrop = Number(data.shotsSinceDrop || 0);
         dropEvery = Number(data.dropEvery || 6);
         grid = data.grid;
+        sanitizeGrid();
         currentBall = data.currentBall || randomBall();
         nextBall = data.nextBall || randomBall();
         p2Hud.style.display = mode === '2p' ? 'inline' : 'none';
@@ -642,6 +664,12 @@
       }
     }
 
+    function sanitizeGrid() {
+      while (grid.length > 0 && grid[grid.length - 1].every((cell) => !cell)) {
+        grid.pop();
+      }
+    }
+
     function setMode(m) {
       mode = m; closeMenu();
       p2Hud.style.display = m === '2p' ? 'inline' : 'none';
@@ -753,6 +781,7 @@
           }
         }
       }
+      sanitizeGrid();
       return { dropped, goldenBonus };
     }
 
@@ -840,7 +869,11 @@
           else { addPopup(centerPt.x, centerPt.y, `${gotGolden ? 'GOLD ' : ''}+${gained}${mult > 1 ? ` (x${mult})` : ''}`, gotGolden ? '#fde047' : '#f8fafc'); }
           scores[currentPlayer] += gained;
           playTone(490 + Math.min(350, gained * 2), 0.11, 'triangle'); vibrate(dropped > 0 ? [25, 30, 25] : 22);
-        } else { streaks[currentPlayer] = 0; playTone(240, 0.06, 'sine'); }
+        } else {
+          streaks[currentPlayer] = 0;
+          sanitizeGrid();
+          playTone(240, 0.06, 'sine');
+        }
       }
 
       saveScoresIfNeeded(); bullet = null; bulletTrail = []; shotsSinceDrop++;
