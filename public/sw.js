@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nmp-offline-v7';
+const CACHE_NAME = 'nmp-offline-v9';
 const OFFLINE_URL = '/offline-game.html';
 
 self.addEventListener('install', (event) => {
@@ -23,9 +23,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode !== 'navigate') return;
 
   const reqUrl = new URL(event.request.url);
-  if (reqUrl.pathname === OFFLINdE_URL) {
+  if (reqUrl.pathname === OFFLINE_URL) {
     event.respondWith(
-      caches.match(OFFLINE_URL).then((cached) => {
+      caches.match(OFFLINE_URL, { ignoreSearch: true }).then((cached) => {
         const networkFetch = fetch(event.request)
           .then((res) => {
             if (res && res.ok) {
@@ -42,6 +42,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(OFFLINE_URL))
+    fetch(event.request).catch(() =>
+      caches.match(OFFLINE_URL, { ignoreSearch: true })
+    )
   );
 });

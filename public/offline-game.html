@@ -20,31 +20,69 @@
 
     .net-banner {
       display: none;
+      position: fixed;
+      inset: 0;
       flex-direction: column;
-      gap: 7px;
-      padding: 9px 12px;
-      background: rgba(20, 83, 45, 0.96);
-      border-bottom: 1px solid rgba(74, 222, 128, 0.45);
-      z-index: 45;
-      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      background: rgba(7, 11, 20, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 90;
+      text-align: center;
     }
     .net-banner.show { display: flex; }
+    .net-card {
+      width: min(92vw, 380px);
+      padding: 22px 20px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
     .net-banner-top {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      font-size: 12.5px;
+      font-size: 16px;
       font-weight: 800;
       color: #dcfce7;
+      line-height: 1.45;
+    }
+    #cdNum {
+      font-size: 32px;
+      font-weight: 900;
+      color: #4ade80;
+      background: rgba(20, 83, 45, 0.55);
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      padding: 4px 16px;
+      border-radius: 999px;
     }
     .net-banner-actions {
       display: flex;
-      gap: 8px;
-      justify-content: flex-end;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .btn-go, .btn-finish {
+      width: 100%;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 12px;
     }
     .btn-go { background: #22c55e; color: #052e16; }
-    .btn-finish { background: #0f172a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-finish {
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
 
     header {
       display: flex;
@@ -168,8 +206,9 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      background: rgba(7, 11, 20, 0.84);
-      backdrop-filter: blur(4px);
+      background: rgba(7, 11, 20, 0.58);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
       text-align: center;
       padding: 20px;
       z-index: 20;
@@ -193,13 +232,15 @@
 </head>
 <body>
   <div id="netBanner" class="net-banner">
-    <div class="net-banner-top">
-      <span id="netBannerText">নেট ফিরে এসেছে! ৩ সেকেন্ডে ওয়েবসাইটে যাবে...</span>
-      <span id="cdNum">3</span>
-    </div>
-    <div class="net-banner-actions">
-      <button class="btn-go" onclick="goWebsiteNow()">ওয়েবসাইটে যান</button>
-      <button class="btn-finish" onclick="finishGameSession()">গেম শেষ করি</button>
+    <div class="net-card">
+      <div class="net-banner-top">
+        <span id="cdNum">3</span>
+        <span id="netBannerText">নেট ফিরে এসেছে! ৩ সেকেন্ডে ওয়েবসাইটে যাবে...</span>
+      </div>
+      <div class="net-banner-actions">
+        <button class="btn-go" onclick="goWebsiteNow()">ওয়েবসাইটে যান</button>
+        <button class="btn-finish" onclick="finishGameSession()">গেম শেষ করি</button>
+      </div>
     </div>
   </div>
 
@@ -433,6 +474,10 @@
 
     function startReturnCountdown() {
       if (isEmbedded || countdownTimer || countdownDismissed) return;
+      if (running) {
+        pauseGame('নেট ফিরে এসেছে — গেম পজ');
+        overlay.classList.remove('show');
+      }
       countdownLeft = 3;
       cdNum.textContent = String(countdownLeft);
       netBannerText.textContent = 'নেট ফিরে এসেছে! ৩ সেকেন্ডে ওয়েবসাইটে যাবে...';
