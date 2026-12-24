@@ -1,21 +1,26 @@
-import { Geist } from "next/font/google";
+import { Geist, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import ParaBot from "@/components/ParaBot";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-// ১. মোবাইলের উপরের স্ট্যাটাস বার পূজার লাল রঙে রাঙানোর সেটিংস
+const hindSiliguri = Hind_Siliguri({
+  variable: "--font-hind-siliguri",
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
 export const viewport = {
   themeColor: "#b91c1c",
   width: "device-width",
   initialScale: 1,
 };
 
-// ২. হোয়াটসঅ্যাপ, মেসেঞ্জার ও ফেসবুকে লিংক শেয়ার করলে প্রিমিয়াম প্রিভিউ কার্ড
 export const metadata = {
   metadataBase: new URL("https://nmp-website.netlify.app"),
   title: " | নবীন মহাজন পাড়া | ",
@@ -46,15 +51,14 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="bn" className={`${geistSans.variable} antialiased`}>
-      <body className="min-h-screen flex flex-col justify-between text-gray-800">
-        
-        {/* পেজের মূল বিষয়বস্তু */}
+    <html lang="bn" className={`${geistSans.variable} ${hindSiliguri.variable} antialiased`}>
+      <body className="min-h-screen flex flex-col justify-between text-gray-800 font-[family-name:var(--font-hind-siliguri),var(--font-geist-sans),sans-serif]">
+        <ServiceWorkerRegister />
+
         <div className="flex-1">
           {children}
         </div>
 
-        {/* প্রতিটি পেজের নিচে স্থায়ী ফুটার */}
         <footer className="text-center pt-6 pb-24 md:pb-6 text-xs text-gray-500 border-t border-gray-200 bg-white mt-12 print:hidden">
           <p className="font-medium text-gray-600">
             Designed & Developed by <span className="font-bold text-red-700">Joy Dey</span>
@@ -64,12 +68,8 @@ export default function RootLayout({ children }) {
           </p>
         </footer>
 
-        {/* মোবাইলের জন্য সব পেজে স্থায়ী বটম নেভিগেশন বার */}
         <MobileBottomNav />
-
-        {/* হোম পেজে ভাসমান AI সহায়ক */}
         <ParaBot />
-
       </body>
     </html>
   );

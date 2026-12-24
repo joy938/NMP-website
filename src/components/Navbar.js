@@ -5,6 +5,20 @@ import { usePathname } from 'next/navigation';
 
 const FEEDBACK_FORM_LINK = 'https://forms.gle/ecekat2Lqb7kVv3ZA';
 
+const NAV_LINKS = [
+  { name: 'হোম', href: '/' },
+  { name: 'পূজার সময়সূচী', href: '/schedule' },
+  { name: 'সংঘের বিবরণ', href: '/sangha' },
+  { name: 'পূজার প্রণামী', href: '/pronami' },
+  { name: 'পূজার খরচ', href: '/expenses' },
+  { name: 'গ্যালারি', href: '/gallery' },
+  { name: 'স্মরণিকা', href: '/smaranika' },
+  { name: 'খেলা', href: '/play' },
+];
+
+const checkActive = (pathname, href) =>
+  href === '/' ? pathname === '/' : pathname.startsWith(href);
+
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -13,30 +27,15 @@ export default function Navbar() {
     setIsOpen(false);
   }, [pathname]);
 
-  const navLinks = [
-    { name: 'হোম', href: '/' },
-    { name: 'পূজার সময়সূচী', href: '/schedule' },
-    { name: 'সংঘের বিবরণ', href: '/sangha' },
-    { name: 'পূজার প্রণামী', href: '/pronami' },
-    { name: 'পূজার খরচ', href: '/expenses' },
-    { name: 'গ্যালারি', href: '/gallery' },
-    { name: 'স্মরণিকা', href: '/smaranika' },
-    { name: 'খেলা', href: '/play' },
-  ];
-
-  const checkActive = (href) =>
-    href === '/' ? pathname === '/' : pathname.startsWith(href);
-
   return (
-    <nav className="bg-red-700/95 border-b border-amber-400/50 text-white shadow-md sticky top-0 z-50">
+    <nav className="bg-red-700/85 backdrop-blur-md border-b border-amber-400/50 text-white shadow-md sticky top-0 z-50 print:hidden">
       <div className="max-w-6xl mx-auto px-4 flex justify-between items-center h-16 relative">
-        
         {/* মোবাইলের স্পেস */}
         <div className="w-10 md:hidden"></div>
 
         {/* মাঝখানে পাড়ার নাম */}
-        <Link 
-          href="/" 
+        <Link
+          href="/"
           className="font-bold text-base sm:text-lg md:text-2xl tracking-wide whitespace-nowrap md:static absolute left-1/2 -translate-x-1/2 md:translate-x-0 hover:text-yellow-200 transition"
         >
           নবীন মহাজন পাড়া
@@ -44,8 +43,8 @@ export default function Navbar() {
 
         {/* ল্যাপটপ/ডেস্কটপ মেনু */}
         <div className="hidden md:flex items-center space-x-1 lg:space-x-2 text-sm">
-          {navLinks.map((link) => {
-            const isActive = checkActive(link.href);
+          {NAV_LINKS.map((link) => {
+            const isActive = checkActive(pathname, link.href);
 
             return (
               <Link
@@ -65,8 +64,9 @@ export default function Navbar() {
 
         {/* মোবাইল মেনু বাটন */}
         <div className="md:hidden">
-          <button 
-            onClick={() => setIsOpen(!isOpen)} 
+          <button
+            type="button"
+            onClick={() => setIsOpen((prev) => !prev)}
             className="p-2 text-2xl focus:outline-none cursor-pointer"
             aria-label="Toggle Menu"
             aria-expanded={isOpen}
@@ -81,13 +81,13 @@ export default function Navbar() {
         <>
           <div
             onClick={() => setIsOpen(false)}
-            className="md:hidden fixed inset-0 top-16 z-40 bg-black/25"
+            className="md:hidden fixed inset-0 top-16 z-40 bg-black/25 backdrop-blur-[2px]"
           />
 
-          <div className="md:hidden absolute right-3 top-[68px] z-50 w-56 bg-red-800/95 border border-amber-400/40 rounded-2xl p-2.5 text-sm shadow-2xl max-h-[75vh] overflow-y-auto">
+          <div className="md:hidden absolute right-3 top-[68px] z-50 w-56 bg-red-800/90 backdrop-blur-xl border border-amber-400/40 rounded-2xl p-2.5 text-sm shadow-2xl max-h-[75vh] overflow-y-auto">
             <div className="space-y-1">
-              {navLinks.map((link) => {
-                const isActive = checkActive(link.href);
+              {NAV_LINKS.map((link) => {
+                const isActive = checkActive(pathname, link.href);
 
                 return (
                   <Link

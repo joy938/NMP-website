@@ -12,6 +12,11 @@ const QUICK_PROMPTS = [
 const MAX_QUESTIONS_PER_MINUTE = 10;
 const WINDOW_MS = 60 * 1000;
 const STORAGE_KEY = 'nmp_bot_timestamps';
+const POS_STORAGE_KEY = 'nmp_bot_pos';
+const BUTTON_SIZE = 56;
+const SIDE_MARGIN = 8;
+const TOP_MARGIN = 72;
+const BOTTOM_MARGIN = 96;
 
 export default function ParaBot() {
   const pathname = usePathname();
@@ -26,8 +31,58 @@ export default function ParaBot() {
     },
   ]);
 
+  const [pos, setPos] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+  });
+
   const bottomRef = useRef(null);
   const fallbackTimestampsRef = useRef([]);
+
+  const clampPos = (x, y) => {
+    if (typeof window === 'undefined') return { x, y };
+    const maxX = Math.max(SIDE_MARGIN, window.innerWidth - BUTTON_SIZE - SIDE_MARGIN);
+    const maxY = Math.max(TOP_MARGIN, window.innerHeight - BUTTON_SIZE - BOTTOM_MARGIN);
+    return {
+      x: Math.min(Math.max(SIDE_MARGIN, x), maxX),
+      y: Math.min(Math.max(TOP_MARGIN, y), maxY),
+    };
+  };
+
+  const resetBotPosition = () => {
+    setPos(null);
+    try {
+      localStorage.removeItem(POS_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(POS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+          setPos(clampPos(parsed.x, parsed.y));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const handleResize = () => {
+      setPos((prev) => (prev ? clampPos(prev.x, prev.y) : prev));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -36,6 +91,65 @@ export default function ParaBot() {
   }, [messages, isOpen]);
 
   if (pathname !== '/') return null;
+
+  const handlePointerDown = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left,
+      originY: rect.top,
+    };
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+
+    if (!dragRef.current.moved && Math.hypot(dx, dy) > 6) {
+      dragRef.current.moved = true;
+    }
+
+    if (dragRef.current.moved) {
+      const next = clampPos(dragRef.current.originX + dx, dragRef.current.originY + dy);
+      setPos(next);
+    }
+  };
+
+  const handlePointerUp = (e) => {
+    if (!dragRef.current.active) return;
+    const wasMoved = dragRef.current.moved;
+    dragRef.current.active = false;
+    setIsDragging(false);
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    if (wasMoved) {
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      const finalPos = clampPos(dragRef.current.originX + dx, dragRef.current.originY + dy);
+      setPos(finalPos);
+      try {
+        localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(finalPos));
+      } catch {
+        // ignore storage errors
+      }
+    } else {
+      setIsOpen(true);
+    }
+  };
+
+  const handlePointerCancel = () => {
+    dragRef.current.active = false;
+    setIsDragging(false);
+  };
 
   const getRecentTimestamps = (now) => {
     try {
@@ -124,36 +238,55 @@ export default function ParaBot() {
       {!isOpen && (
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label="পাড়া AI সহায়ক খুলুন"
-          className="fixed right-2.5 md:right-5 top-1/2 -translate-y-1/2 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center bg-gradient-to-br from-indigo-700 via-blue-700 to-indigo-800 hover:from-indigo-800 hover:to-blue-800 text-white shadow-[0_6px_20px_rgba(67,56,202,0.5)] border-2 border-amber-300 transition active:scale-95 cursor-pointer"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          style={pos ? { left: `${pos.x}px`, top: `${pos.y}px` } : undefined}
+          aria-label="পাড়া AI সহায়ক খুলুন বা টেনে সরান"
+          className={`fixed ${
+            pos ? '' : 'bottom-24 right-4 md:bottom-6 md:right-6'
+          } z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center bg-gradient-to-br from-indigo-700 via-blue-700 to-indigo-800 hover:from-indigo-800 hover:to-blue-800 text-white shadow-[0_6px_20px_rgba(67,56,202,0.5)] border-2 border-amber-300 select-none touch-none ${
+            isDragging ? 'cursor-grabbing scale-105 opacity-95' : 'cursor-grab transition active:scale-95'
+          }`}
         >
-          <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
+          <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3 pointer-events-none">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border border-white"></span>
           </span>
-          <span className="text-base sm:text-lg leading-none">🤖</span>
-          <span className="text-[9px] sm:text-[10px] font-extrabold leading-none mt-0.5">AI</span>
+          <span className="text-base sm:text-lg leading-none pointer-events-none">🤖</span>
+          <span className="text-[9px] sm:text-[10px] font-extrabold leading-none mt-0.5 pointer-events-none">AI</span>
         </button>
       )}
 
       {isOpen && (
-        <div className="fixed bottom-20 right-3 left-3 sm:left-auto sm:w-96 md:bottom-6 md:right-6 z-50 bg-white rounded-3xl border border-indigo-200 shadow-2xl overflow-hidden flex flex-col h-[76dvh] max-h-[560px] sm:h-[520px]">
+        <div className="fixed bottom-20 right-3 left-3 sm:left-auto sm:w-96 md:bottom-6 md:right-6 z-[60] bg-white rounded-3xl border border-indigo-200 shadow-2xl overflow-hidden flex flex-col h-[76dvh] max-h-[560px] sm:h-[520px]">
           <div className="bg-gradient-to-r from-indigo-700 via-blue-700 to-indigo-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
               <span className="text-lg">🤖</span>
               <div>
                 <h3 className="text-sm font-extrabold leading-tight">পাড়া AI সহায়ক</h3>
-                <p className="text-[10px] text-indigo-100">পাড়ার সব উত্তর এক জায়গায়</p>
+                <p className="text-[10px] text-indigo-100">পাড়ার সব উত্তর এক জায়গায়</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center justify-center cursor-pointer"
-            >
-              ✕
-            </button>
+            <div className="flex items-center gap-1.5">
+              {pos && (
+                <button
+                  type="button"
+                  onClick={resetBotPosition}
+                  className="px-2 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold cursor-pointer"
+                >
+                  রিসেট
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center justify-center cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50">

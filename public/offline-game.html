@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Bubble Shooter — Offline Mode</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      background: #070b14;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    body.warm-theme { background: #17120e; }
+
+    .net-banner {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      padding: 9px 12px;
+      background: rgba(20, 83, 45, 0.96);
+      border-bottom: 1px solid rgba(74, 222, 128, 0.45);
+      z-index: 45;
+      flex-shrink: 0;
+    }
+    .net-banner.show { display: flex; }
+    .net-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #dcfce7;
+    }
+    .net-banner-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .btn-go { background: #22c55e; color: #052e16; }
+    .btn-finish { background: #0f172a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.2); }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      gap: 6px;
+      font-size: 12px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 30;
+    }
+    body.warm-theme header {
+      background: rgba(38, 27, 19, 0.97);
+      border-bottom-color: rgba(251, 191, 36, 0.22);
+    }
+    .hud { display: flex; gap: 5px; font-weight: 800; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .hud::-webkit-scrollbar { display: none; }
+    .p1 { color: #38bdf8; }
+    .p2 { color: #fb7185; }
+    .badge {
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.15);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .net-badge {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .net-badge.online {
+      background: rgba(34, 197, 94, 0.18);
+      color: #bbf7d0;
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #f59e0b; }
+    .net-badge.online .dot { background: #22c55e; }
+    .badge.danger {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fecdd3;
+      border-color: rgba(248, 113, 113, 0.7);
+      animation: pulseWarn 0.9s infinite alternate;
+    }
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+    .btns { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    button, select {
+      border: 0;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-weight: 700;
+      font-size: 11px;
+      background: #1e293b;
+      color: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    body.warm-theme button, body.warm-theme select { background: #3b2a1e; }
+    button.active { background: #f59e0b; color: #0f172a; }
+    button.off { opacity: 0.5; }
+
+    .menu-popover {
+      position: absolute;
+      right: 10px;
+      top: 48px;
+      width: 225px;
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 14px;
+      padding: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      z-index: 40;
+    }
+    body.warm-theme .menu-popover { background: rgba(38, 27, 19, 0.98); }
+    .menu-popover.open { display: flex; }
+    .menu-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      font-size: 11.5px;
+      color: #e2e8f0;
+    }
+    .menu-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #fde047;
+      padding: 4px 6px 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(7, 11, 20, 0.84);
+      backdrop-filter: blur(4px);
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .overlay.show { display: flex; }
+    .overlay h1 { margin: 0; font-size: 25px; color: #fbbf24; }
+    .overlay p { margin: 0; font-size: 13.5px; color: #cbd5e1; max-width: 360px; line-height: 1.5; }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .overlay-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+    .start-btn { background: #22c55e; color: #052e16; padding: 10px 18px; font-size: 13.5px; }
+    .share-btn { background: #38bdf8; color: #062033; padding: 10px 14px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div id="netBanner" class="net-banner">
+    <div class="net-banner-top">
+      <span id="netBannerText">নেট ফিরে এসেছে! ৩ সেকেন্ডে ওয়েবসাইটে যাবে...</span>
+      <span id="cdNum">3</span>
+    </div>
+    <div class="net-banner-actions">
+      <button class="btn-go" onclick="goWebsiteNow()">ওয়েবসাইটে যান</button>
+      <button class="btn-finish" onclick="finishGameSession()">গেম শেষ করি</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="hud">
+      <span id="netBadge" class="badge net-badge"><span class="dot"></span><span id="netText">অফলাইন</span></span>
+      <span class="p1">P1: <span id="s1">0</span></span>
+      <span id="p2Hud" class="p2" style="display:none;">P2: <span id="s2">0</span></span>
+      <span id="lvEl" class="badge">Lv 1</span>
+      <span id="ballsEl" class="badge">বল: 30</span>
+    </div>
+    <div class="btns">
+      <button id="m1" class="active" onclick="setMode('1p')">1P</button>
+      <button id="m2" onclick="setMode('2p')">2P</button>
+      <button id="pauseBtn" onclick="togglePause()" title="Pause/Resume">⏸</button>
+      <button onclick="startGame()" title="Restart">↺</button>
+      <button id="moreBtn" onclick="toggleMenu(event)" aria-label="More options">⋮</button>
+    </div>
+
+    <div id="moreMenu" class="menu-popover" onclick="event.stopPropagation()">
+      <div class="menu-stats">
+        <span id="bestEl">Best: 0</span>
+        <span id="todayEl">Today: 0</span>
+      </div>
+      <div class="menu-row">
+        <span>ইন্টারনেট</span>
+        <button id="tryNetBtn" onclick="checkRealInternet(true)">Try Again</button>
+      </div>
+      <div class="menu-row">
+        <span>মূল সাইট</span>
+        <button onclick="goWebsiteNow()">ওয়েবসাইটে যান</button>
+      </div>
+      <div id="p2FormatRow" class="menu-row" style="display:none;">
+        <span>2P Mode</span>
+        <select id="p2Format" onchange="setP2Format(this.value)">
+          <option value="standard">30 Balls</option>
+          <option value="tiebreak">Tie-Break</option>
+        </select>
+      </div>
+      <div class="menu-row">
+        <span>Pattern</span>
+        <button id="patBtn" onclick="togglePattern()">◈</button>
+      </div>
+      <div class="menu-row">
+        <span>Theme</span>
+        <button id="thmBtn" onclick="toggleTheme()">🌓</button>
+      </div>
+      <div class="menu-row">
+        <span>Sound</span>
+        <button id="sndBtn" onclick="toggleSound()">🔊</button>
+      </div>
+      <div class="menu-row">
+        <span>Vibrate</span>
+        <button id="vibBtn" onclick="toggleVib()">📳</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="game"></canvas>
+    <div id="overlay" class="overlay show">
+      <h1 id="title">Neon Bubble Shooter</h1>
+      <div id="matchTag" class="tag" style="display:none;"></div>
+      <p id="desc">এমবি না থাকায় অফলাইন গেম চালু আছে। ★ ফাটালে +45 বোনাস, পাশের বল ট্যাপ করলে রঙ বদলায়।</p>
+      <div class="overlay-actions">
+        <button id="resumeBtn" class="start-btn" style="display:none;" onclick="resumeGame()">চালিয়ে যাও</button>
+        <button class="start-btn" onclick="startGame()">নতুন গেম / Rematch</button>
+        <button class="share-btn" onclick="shareScore()">স্কোর কপি</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const isEmbedded = new URLSearchParams(window.location.search).get('embed') === '1';
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('stage');
+    const overlay = document.getElementById('overlay');
+    const titleEl = document.getElementById('title');
+    const descEl = document.getElementById('desc');
+    const matchTag = document.getElementById('matchTag');
+    const resumeBtn = document.getElementById('resumeBtn');
+    const s1El = document.getElementById('s1');
+    const s2El = document.getElementById('s2');
+    const lvEl = document.getElementById('lvEl');
+    const bestEl = document.getElementById('bestEl');
+    const todayEl = document.getElementById('todayEl');
+    const p2Hud = document.getElementById('p2Hud');
+    const p2FormatRow = document.getElementById('p2FormatRow');
+    const p2FormatEl = document.getElementById('p2Format');
+    const ballsEl = document.getElementById('ballsEl');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const moreBtn = document.getElementById('moreBtn');
+    const moreMenu = document.getElementById('moreMenu');
+    const sndBtn = document.getElementById('sndBtn');
+    const vibBtn = document.getElementById('vibBtn');
+    const patBtn = document.getElementById('patBtn');
+    const thmBtn = document.getElementById('thmBtn');
+    const netBadge = document.getElementById('netBadge');
+    const netText = document.getElementById('netText');
+    const netBanner = document.getElementById('netBanner');
+    const netBannerText = document.getElementById('netBannerText');
+    const cdNum = document.getElementById('cdNum');
+    const tryNetBtn = document.getElementById('tryNetBtn');
+
+    const COLORS = ['#ef4444', '#38bdf8', '#22c55e', '#facc15', '#c084fc'];
+    const COLS = 9;
+    const INIT_ROWS = 5;
+    const MAX_BALLS = 30;
+    const BEST_KEY = 'nmp_bubble_best_v2';
+    const SAVE_KEY = 'nmp_bubble_autosave_v1';
+    const MILESTONE_KEY = 'nmp_bubble_milestones_v1';
+    const ADMIN_CHEAT = 'nmpadmin';
+
+    let mode = '1p';
+    let p2Format = 'standard';
+    let tieBreakActive = false;
+
+    let scores = [0, 0];
+    let streaks = [0, 0];
+    let bestScore = 0;
+    let todayScore = 0;
+    let bestCelebrated = false;
+    let level = 1;
+    let ballsLeft = MAX_BALLS;
+    let currentPlayer = 0;
+    let shotsSinceDrop = 0;
+    let dropEvery = 6;
+    let running = false;
+    let paused = false;
+    let lastSummary = '';
+    let cheatBuffer = '';
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+
+    let soundOn = true;
+    let vibOn = true;
+    let patternOn = false;
+    let warmTheme = false;
+    let audioCtx = null;
+
+    let width = 0, height = 0, R = 18, gridLeft = 0, gridTop = 18;
+    let grid = [];
+    let currentBall = { color: COLORS[0], special: null };
+    let nextBall = { color: COLORS[1], special: null };
+    let swapAnim = null;
+    let bullet = null;
+    let bulletTrail = [];
+    let aiming = false;
+    let aimAngle = -Math.PI / 2;
+    let ghostTarget = null;
+    let particles = [];
+    let popups = [];
+
+    let isReallyOnline = false;
+    let countdownTimer = null;
+    let countdownLeft = 3;
+    let countdownDismissed = false;
+    let pingInFlight = false;
+
+    function triggerSecretBoost() {
+      if (!running) return;
+      ballsLeft += 15;
+      currentBall = { color: currentBall.color, special: 'bomb' };
+      updateHud();
+      saveGameState();
+      draw();
+    }
+
+    lvEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      secretTapCount++;
+      clearTimeout(secretTapTimer);
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        triggerSecretBoost();
+        return;
+      }
+      secretTapTimer = setTimeout(() => {
+        secretTapCount = 0;
+      }, 1400);
+    });
+
+    function setNetBadge(online, label) {
+      isReallyOnline = online;
+      netBadge.classList.toggle('online', online);
+      netText.textContent = label || (online ? 'অনলাইন' : 'অফলাইন');
+    }
+
+    function goWebsiteNow() {
+      clearCountdown();
+      if (isEmbedded && window.top) window.top.location.href = '/';
+      else window.location.href = '/';
+    }
+
+    function clearCountdown() {
+      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      netBanner.classList.remove('show');
+    }
+
+    function finishGameSession() {
+      countdownDismissed = true;
+      clearCountdown();
+      if (running) pauseGame('গেম শেষ করার মোড');
+      titleEl.textContent = 'ম্যাচ থামানো হয়েছে';
+      descEl.textContent = 'নেট আছে—ইচ্ছে হলে "ওয়েবসাইটে যান" চাপো, নাহলে "নতুন গেম" খেলো।';
+      overlay.classList.add('show');
+    }
+
+    function startReturnCountdown() {
+      if (isEmbedded || countdownTimer || countdownDismissed) return;
+      countdownLeft = 3;
+      cdNum.textContent = String(countdownLeft);
+      netBannerText.textContent = 'নেট ফিরে এসেছে! ৩ সেকেন্ডে ওয়েবসাইটে যাবে...';
+      netBanner.classList.add('show');
+
+      countdownTimer = setInterval(() => {
+        countdownLeft--;
+        if (countdownLeft <= 0) { goWebsiteNow(); return; }
+        cdNum.textContent = String(countdownLeft);
+        netBannerText.textContent = `নেট ফিরে এসেছে! ${countdownLeft} সেকেন্ডে ওয়েবসাইটে যাবে...`;
+      }, 1000);
+    }
+
+    async function checkRealInternet(manual = false) {
+      if (isEmbedded) { setNetBadge(true, 'অনলাইন'); clearCountdown(); return true; }
+      if (pingInFlight) return false;
+      pingInFlight = true;
+      if (manual) tryNetBtn.textContent = 'Checking...';
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3500);
+      try {
+        const res = await fetch(`/?ping=${Date.now()}`, { method: 'HEAD', cache: 'no-store', signal: controller.signal });
+        clearTimeout(timeout);
+        const ok = res && (res.ok || res.type === 'opaque');
+        if (ok) {
+          setNetBadge(true, 'অনলাইন');
+          countdownDismissed = false;
+          startReturnCountdown();
+          return true;
+        }
+      } catch {}
+      finally {
+        clearTimeout(timeout);
+        pingInFlight = false;
+        if (manual) tryNetBtn.textContent = 'Try Again';
+      }
+
+      setNetBadge(false, 'অফলাইন');
+      clearCountdown();
+      if (manual) { addPopup(width / 2, gridTop + 36, 'এখনও নেট/এমবি নেই', '#fbbf24'); draw(); }
+      return false;
+    }
+
+    function toggleMenu(e) { e?.stopPropagation(); const open = moreMenu.classList.toggle('open'); moreBtn.classList.toggle('active', open); }
+    function closeMenu() { moreMenu.classList.remove('open'); moreBtn.classList.remove('active'); }
+    document.addEventListener('click', closeMenu);
+
+    function todayKey() {
+      const d = new Date();
+      return `nmp_bubble_today_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function loadScores() {
+      try {
+        bestScore = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+        todayScore = Number(localStorage.getItem(todayKey()) || 0) || 0;
+      } catch { bestScore = 0; todayScore = 0; }
+      bestEl.textContent = `Best: ${bestScore}`;
+      todayEl.textContent = `Today: ${todayScore}`;
+    }
+
+    function saveScoresIfNeeded() {
+      const top = mode === '1p' ? scores[0] : Math.max(scores[0], scores[1]);
+      if (top > bestScore) {
+        const hadPrevious = bestScore > 0;
+        bestScore = top;
+        bestEl.textContent = `Best: ${bestScore}`;
+        try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch {}
+        if (hadPrevious && !bestCelebrated) {
+          bestCelebrated = true;
+          addPopup(width / 2, gridTop + 66, '🎉 NEW BEST!', '#4ade80');
+          playTone(880, 0.16, 'triangle');
+        }
+      }
+      if (top > todayScore) {
+        todayScore = top;
+        todayEl.textContent = `Today: ${todayScore}`;
+        try { localStorage.setItem(todayKey(), String(todayScore)); } catch {}
+      }
+    }
+
+    function clearAutoSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
+
+    function saveGameState() {
+      if (!running && !paused) return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          mode, p2Format, tieBreakActive, scores, streaks, level, ballsLeft,
+          currentPlayer, shotsSinceDrop, dropEvery, grid, currentBall, nextBall,
+        }));
+      } catch {}
+    }
+
+    function restoreAutoSaveIfAvailable() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.grid) || data.ballsLeft <= 0) return false;
+        mode = data.mode === '2p' ? '2p' : '1p';
+        p2Format = data.p2Format === 'tiebreak' ? 'tiebreak' : 'standard';
+        tieBreakActive = Boolean(data.tieBreakActive);
+        scores = Array.isArray(data.scores) ? data.scores : [0, 0];
+        streaks = Array.isArray(data.streaks) ? data.streaks : [0, 0];
+        level = Number(data.level || 1);
+        ballsLeft = Number(data.ballsLeft);
+        currentPlayer = data.currentPlayer === 1 ? 1 : 0;
+        shotsSinceDrop = Number(data.shotsSinceDrop || 0);
+        dropEvery = Number(data.dropEvery || 6);
+        grid = data.grid;
+        currentBall = data.currentBall || randomBall();
+        nextBall = data.nextBall || randomBall();
+        p2Hud.style.display = mode === '2p' ? 'inline' : 'none';
+        p2FormatRow.style.display = mode === '2p' ? 'flex' : 'none';
+        p2FormatEl.value = p2Format;
+        document.getElementById('m1').classList.toggle('active', mode === '1p');
+        document.getElementById('m2').classList.toggle('active', mode === '2p');
+        paused = true; running = false;
+        updateHud();
+        titleEl.textContent = 'গেম পজ (Auto-Saved)';
+        descEl.textContent = `আগের রাউন্ড সেভ আছে • P1: ${scores[0]}${mode === '2p' ? ` • P2: ${scores[1]}` : ''} • বাকি বল: ${ballsLeft}`;
+        resumeBtn.textContent = 'চালিয়ে যাও';
+        resumeBtn.onclick = () => resumeGame();
+        resumeBtn.style.display = 'inline-block';
+        overlay.classList.add('show');
+        draw();
+        return true;
+      } catch { return false; }
+    }
+
+    function recordMilestone(key, label) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(MILESTONE_KEY) || '{}');
+        if (!saved[key]) { saved[key] = true; localStorage.setItem(MILESTONE_KEY, JSON.stringify(saved)); addPopup(width / 2, gridTop + 44, `★ ${label}`, '#4ade80'); }
+      } catch {}
+    }
+
+    function playTone(freq = 440, duration = 0.06, type = 'sine') {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+      } catch {}
+    }
+
+    function vibrate(pattern) {
+      if (!vibOn || typeof navigator === 'undefined' || !navigator.vibrate) return;
+      try { navigator.vibrate(pattern); } catch {}
+    }
+
+    function toggleSound() { soundOn = !soundOn; sndBtn.textContent = soundOn ? '🔊' : '🔇'; sndBtn.classList.toggle('off', !soundOn); }
+    function toggleVib() { vibOn = !vibOn; vibBtn.textContent = vibOn ? '📳' : '📴'; vibBtn.classList.toggle('off', !vibOn); if (vibOn) vibrate(20); }
+    function togglePattern() { patternOn = !patternOn; patBtn.classList.toggle('active', patternOn); draw(); }
+    function toggleTheme() { warmTheme = !warmTheme; document.body.classList.toggle('warm-theme', warmTheme); thmBtn.classList.toggle('active', warmTheme); draw(); }
+
+    function pauseGame(reasonText = 'গেম পজ (Auto-Saved)') {
+      if (!running) return;
+      running = false; paused = true; aiming = false;
+      saveGameState();
+      pauseBtn.classList.add('active');
+      titleEl.textContent = reasonText;
+      descEl.textContent = `P1: ${scores[0]}${mode === '2p' ? ` • P2: ${scores[1]}` : ''} • বাকি বল: ${ballsLeft}`;
+      resumeBtn.textContent = 'চালিয়ে যাও';
+      resumeBtn.onclick = () => resumeGame();
+      resumeBtn.style.display = 'inline-block';
+      overlay.classList.add('show');
+    }
+
+    function resumeGame() {
+      if (!paused) return;
+      paused = false; running = true;
+      pauseBtn.classList.remove('active');
+      resumeBtn.style.display = 'none';
+      overlay.classList.remove('show');
+      requestAnimationFrame(loop);
+    }
+
+    function togglePause() { if (paused) resumeGame(); else pauseGame(); }
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width; height = rect.height;
+      canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const boardW = Math.min(400, width - 16);
+      R = Math.max(12, Math.floor(boardW / (COLS * 2 + 1)));
+      gridLeft = (width - (COLS * 2 * R + R)) / 2;
+      gridTop = 18;
+    }
+
+    function randomBall() {
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const roll = Math.random();
+      let special = null;
+      if (roll < 0.08) special = 'bomb';
+      else if (roll < 0.16) special = 'rainbow';
+      return { color, special };
+    }
+
+    function rowOffset(r) { return (r % 2 === 1) ? R : 0; }
+    function cellCenter(r, c) { return { x: gridLeft + rowOffset(r) + c * 2 * R + R, y: gridTop + r * (R * 1.73) + R }; }
+    function shooterPos() { return { x: width / 2, y: Math.max(gridTop + 120, height - Math.max(66, R * 2.2)) }; }
+    function nextBubblePos() { const s = shooterPos(); return { x: s.x + R * 3.1, y: s.y + 4, r: R * 0.78 }; }
+
+    function swapBalls() {
+      if (!running || bullet || ballsLeft <= 0 || swapAnim) return;
+      swapAnim = { t: 0, fromCur: { ...currentBall }, fromNext: { ...nextBall } };
+      currentBall = swapAnim.fromNext; nextBall = swapAnim.fromCur;
+      playTone(560, 0.05, 'triangle'); vibrate(12); saveGameState();
+    }
+
+    function maxRows() { const s = shooterPos(); return Math.max(4, Math.floor((s.y - R * 2.4 - gridTop) / (R * 1.73))); }
+
+    function initGrid() {
+      grid = [];
+      for (let r = 0; r < INIT_ROWS; r++) {
+        const row = new Array(COLS).fill(null);
+        for (let c = 0; c < COLS; c++) row[c] = { color: COLORS[Math.floor(Math.random() * COLORS.length)], golden: Math.random() < 0.1 };
+        grid.push(row);
+      }
+    }
+
+    function setMode(m) {
+      mode = m; closeMenu();
+      p2Hud.style.display = m === '2p' ? 'inline' : 'none';
+      p2FormatRow.style.display = m === '2p' ? 'flex' : 'none';
+      document.getElementById('m1').classList.toggle('active', m === '1p');
+      document.getElementById('m2').classList.toggle('active', m === '2p');
+      updateHud(); startGame();
+    }
+
+    function setP2Format(fmt) { p2Format = fmt === 'tiebreak' ? 'tiebreak' : 'standard'; if (mode === '2p') startGame(); }
+
+    function updateHud() {
+      s1El.textContent = scores[0]; s2El.textContent = scores[1];
+      lvEl.textContent = `Lv ${level}`;
+      ballsEl.textContent = tieBreakActive ? `TB: ${Math.max(0, ballsLeft)}` : `বল: ${Math.max(0, ballsLeft)}`;
+      ballsEl.classList.toggle('danger', ballsLeft <= 5 && ballsLeft > 0);
+    }
+
+    function startGame() {
+      resize(); loadScores(); clearAutoSave(); closeMenu();
+      paused = false; tieBreakActive = false; bestCelebrated = false; level = 1;
+      scores = [0, 0]; streaks = [0, 0]; ballsLeft = MAX_BALLS; currentPlayer = 0;
+      shotsSinceDrop = 0; dropEvery = 6; bullet = null; bulletTrail = []; swapAnim = null;
+      aiming = false; ghostTarget = null; aimAngle = -Math.PI / 2; particles = []; popups = [];
+      currentBall = randomBall(); nextBall = randomBall();
+      initGrid(); running = true;
+      pauseBtn.classList.remove('active');
+      resumeBtn.textContent = 'চালিয়ে যাও';
+      resumeBtn.onclick = () => resumeGame();
+      resumeBtn.style.display = 'none';
+      matchTag.style.display = 'none';
+      overlay.classList.remove('show');
+      saveGameState(); updateHud(); requestAnimationFrame(loop);
+    }
+
+    function startNextLevel() {
+      level++;
+      ballsLeft = MAX_BALLS;
+      shotsSinceDrop = 0;
+      dropEvery = Math.max(3, 6 - Math.floor((level - 1) / 2));
+      bullet = null; bulletTrail = []; swapAnim = null; aiming = false;
+      currentBall = randomBall(); nextBall = randomBall();
+      initGrid();
+      resumeBtn.textContent = 'চালিয়ে যাও';
+      resumeBtn.onclick = () => resumeGame();
+      resumeBtn.style.display = 'none';
+      matchTag.style.display = 'none';
+      overlay.classList.remove('show');
+      running = true;
+      updateHud(); saveGameState(); requestAnimationFrame(loop);
+    }
+
+    function updateAim(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      const x = clientX - rect.left, y = clientY - rect.top;
+      const s = shooterPos();
+      let angle = Math.atan2(y - s.y, x - s.x);
+      if (angle > -0.18) angle = -0.18;
+      if (angle < -Math.PI + 0.18) angle = -Math.PI + 0.18;
+      aimAngle = angle;
+    }
+
+    function shoot() {
+      if (!running || bullet || ballsLeft <= 0) return;
+      const s = shooterPos(); const speed = Math.max(1080, R * 58);
+      ballsLeft--; bulletTrail = [];
+      bullet = { x: s.x, y: s.y, vx: Math.cos(aimAngle) * speed, vy: Math.sin(aimAngle) * speed, color: currentBall.color, special: currentBall.special };
+      currentBall = nextBall; nextBall = randomBall();
+      playTone(680, 0.05, 'sine'); updateHud();
+    }
+
+    function neighbors(r, c) {
+      const isOdd = r % 2 === 1;
+      const dirs = isOdd ? [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]] : [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]];
+      const out = [];
+      for (const [dr, dc] of dirs) { const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < grid.length && nc >= 0 && nc < COLS) out.push([nr, nc]); }
+      return out;
+    }
+
+    function findMatches(startR, startC, color, isRainbow) {
+      const visited = new Set([`${startR},${startC}`]); const queue = [[startR, startC]]; const group = [];
+      let matchColor = color;
+      if (isRainbow) { for (const [nr, nc] of neighbors(startR, startC)) { if (grid[nr]?.[nc]) { matchColor = grid[nr][nc].color; break; } } }
+      while (queue.length) {
+        const [r, c] = queue.shift(); group.push([r, c]);
+        for (const [nr, nc] of neighbors(r, c)) {
+          const key = `${nr},${nc}`;
+          if (!visited.has(key) && grid[nr]?.[nc]?.color === matchColor) { visited.add(key); queue.push([nr, nc]); }
+        }
+      }
+      return group;
+    }
+
+    function dropFloatingBubbles() {
+      const connected = new Set(); const queue = [];
+      for (let c = 0; c < COLS; c++) { if (grid[0]?.[c]) { connected.add(`0,${c}`); queue.push([0, c]); } }
+      while (queue.length) {
+        const [r, c] = queue.shift();
+        for (const [nr, nc] of neighbors(r, c)) { const key = `${nr},${nc}`; if (!connected.has(key) && grid[nr]?.[nc]) { connected.add(key); queue.push([nr, nc]); } }
+      }
+      let dropped = 0, goldenBonus = 0;
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          if (cell && !connected.has(`${r},${c}`)) {
+            const pt = cellCenter(r, c); spawnBurst(pt.x, pt.y, cell.color, 5);
+            if (cell.golden) goldenBonus += 45;
+            grid[r][c] = null; dropped++;
+          }
+        }
+      }
+      return { dropped, goldenBonus };
+    }
+
+    function spawnBurst(x, y, color, count = 7) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const spd = 80 + Math.random() * 140;
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 3 + Math.random() * 3, color, life: 0.45 });
+      }
+    }
+
+    function addPopup(x, y, text, color = '#fde047') { popups.push({ x, y, text, color, life: 0.9 }); }
+
+    function finishWithResult(heading, subtext, extraTag = '') {
+      running = false; paused = false; aiming = false; clearAutoSave(); saveScoresIfNeeded();
+      resumeBtn.textContent = 'চালিয়ে যাও';
+      resumeBtn.onclick = () => resumeGame();
+      resumeBtn.style.display = 'none';
+      titleEl.textContent = heading; descEl.textContent = subtext;
+      lastSummary = `${heading} — ${subtext} (Best: ${bestScore}, Today: ${todayScore})`;
+      if (extraTag) { matchTag.textContent = extraTag; matchTag.style.display = 'inline-block'; } else { matchTag.style.display = 'none'; }
+      overlay.classList.add('show');
+    }
+
+    function shareScore() {
+      const topScore = mode === '1p' ? scores[0] : Math.max(scores[0], scores[1]);
+      const modeLine = mode === '2p'
+        ? `স্কোর: *P1 ${scores[0]}* vs *P2 ${scores[1]}*`
+        : `আমার স্কোর: *${topScore}* পয়েন্ট 🏆`;
+
+      const text = [
+        '🫧 *নবীন মহাজন পাড়া — Neon Bubble Shooter!*',
+        modeLine,
+        `সেরা (Best): *${bestScore}* | আজকের সেরা: *${todayScore}*`,
+        'তুমি কি আমার চেয়ে বেশি স্কোর করতে পারবে?',
+        'খেলুন: https://nmp-website.netlify.app/play',
+      ].join('\n');
+
+      navigator.clipboard?.writeText(text).then(() => {
+        matchTag.textContent = 'শেয়ার মেসেজ কপি হয়েছে!';
+        matchTag.style.display = 'inline-block';
+      }).catch(() => {});
+    }
+
+    function snapBullet() {
+      let best = { r: 0, c: 0, d: Infinity };
+      const limitRows = grid.length + 1;
+      for (let r = 0; r < limitRows; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r]?.[c]) continue;
+          const pt = cellCenter(r, c);
+          const d = Math.hypot(bullet.x - pt.x, bullet.y - pt.y);
+          if (d < best.d) best = { r, c, d };
+        }
+      }
+      while (grid.length <= best.r) grid.push(new Array(COLS).fill(null));
+      const centerPt = cellCenter(best.r, best.c);
+      let popped = false;
+
+      if (bullet.special === 'bomb') {
+        const targets = [[best.r, best.c], ...neighbors(best.r, best.c)];
+        let gained = 0;
+        for (const [r, c] of targets) {
+          const cell = grid[r]?.[c];
+          if (cell) { const pt = cellCenter(r, c); spawnBurst(pt.x, pt.y, cell.color, 7); gained += 15 + (cell.golden ? 45 : 0); grid[r][c] = null; popped = true; }
+        }
+        const { dropped, goldenBonus } = dropFloatingBubbles();
+        if (dropped > 0) { gained += dropped * 15 + goldenBonus; recordMilestone('drop_combo', 'Drop Combo!'); }
+        scores[currentPlayer] += gained;
+        addPopup(centerPt.x, centerPt.y, `BOOM +${gained}`, '#fb7185');
+        playTone(190, 0.16, 'sawtooth'); vibrate([35, 25, 35]);
+      } else {
+        grid[best.r][best.c] = { color: bullet.color, golden: false };
+        const group = findMatches(best.r, best.c, bullet.color, bullet.special === 'rainbow');
+        if (group.length >= 3 || (bullet.special === 'rainbow' && group.length >= 2)) {
+          popped = true; streaks[currentPlayer]++;
+          const mult = Math.min(4, 1 + Math.floor(streaks[currentPlayer] / 2));
+          let gained = 0, gotGolden = false;
+          for (const [r, c] of group) {
+            const cell = grid[r][c]; const pt = cellCenter(r, c); spawnBurst(pt.x, pt.y, cell.color, 6);
+            gained += 10 * mult + (cell.golden ? 45 : 0); if (cell.golden) gotGolden = true; grid[r][c] = null;
+          }
+          const { dropped, goldenBonus } = dropFloatingBubbles();
+          if (dropped > 0) { const bonus = dropped * 15 + goldenBonus; gained += bonus; recordMilestone('drop_combo', 'Drop Combo!'); addPopup(centerPt.x, centerPt.y - 18, `DROP +${bonus}`, '#38bdf8'); }
+          else { addPopup(centerPt.x, centerPt.y, `${gotGolden ? 'GOLD ' : ''}+${gained}${mult > 1 ? ` (x${mult})` : ''}`, gotGolden ? '#fde047' : '#f8fafc'); }
+          scores[currentPlayer] += gained;
+          playTone(490 + Math.min(350, gained * 2), 0.11, 'triangle'); vibrate(dropped > 0 ? [25, 30, 25] : 22);
+        } else { streaks[currentPlayer] = 0; playTone(240, 0.06, 'sine'); }
+      }
+
+      saveScoresIfNeeded(); bullet = null; bulletTrail = []; shotsSinceDrop++;
+      if (!tieBreakActive && ballsLeft > 0 && shotsSinceDrop >= dropEvery) {
+        shotsSinceDrop = 0;
+        grid.unshift(new Array(COLS).fill(null).map(() => ({ color: COLORS[Math.floor(Math.random() * COLORS.length)], golden: Math.random() < 0.12 })));
+        if (dropEvery > 3 && (scores[0] + scores[1]) > 180) dropEvery--;
+      }
+      if (mode === '2p') {
+        if (popped && streaks[currentPlayer] >= 2 && !tieBreakActive) addPopup(width / 2, height - 125, `P${currentPlayer + 1} চাপ দিচ্ছে!`, '#fb7185');
+        currentPlayer = 1 - currentPlayer;
+      }
+      updateHud(); saveGameState(); checkGameEnd();
+    }
+
+    function checkGameEnd() {
+      let hasBubble = false;
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r][c]) {
+            hasBubble = true;
+            if (r >= maxRows()) {
+              if (mode === '2p') finishWithResult(scores[0] === scores[1] ? 'ড্র!' : (scores[0] > scores[1] ? 'P1 জিতেছে! 🏆' : 'P2 জিতেছে! 🏆'), `P1: ${scores[0]} • P2: ${scores[1]}`);
+              else finishWithResult('Game Over', `তোমার স্কোর: ${scores[0]} পয়েন্ট`);
+              return;
+            }
+          }
+        }
+      }
+      if (!hasBubble) {
+        scores[currentPlayer] += 120; recordMilestone('board_clear', 'Board Clear!'); saveScoresIfNeeded();
+        if (mode === '1p') {
+          running = false; paused = false; aiming = false;
+          resumeBtn.textContent = `পরের লেভেল (Lv ${level + 1})`;
+          resumeBtn.onclick = () => startNextLevel();
+          resumeBtn.style.display = 'inline-block';
+          titleEl.textContent = `লেভেল ${level} ক্লিয়ার! 🎉`;
+          descEl.textContent = `বোনাসসহ স্কোর: ${scores[0]}। আরও দ্রুত ড্রপে পরের লেভেল খেলবে?`;
+          matchTag.textContent = 'Board Clear +120';
+          matchTag.style.display = 'inline-block';
+          overlay.classList.add('show');
+          return;
+        }
+        finishWithResult(scores[0] === scores[1] ? 'ড্র! 🎉' : (scores[0] > scores[1] ? 'P1 জিতেছে! 🏆' : 'P2 জিতেছে! 🏆'), `Board Clear +120 • P1: ${scores[0]} • P2: ${scores[1]}`);
+        return;
+      }
+      if (ballsLeft <= 0 && !bullet) {
+        if (mode === '2p' && p2Format === 'tiebreak' && scores[0] === scores[1] && !tieBreakActive) {
+          tieBreakActive = true; ballsLeft = 4; currentBall = { color: COLORS[0], special: 'rainbow' }; nextBall = { color: COLORS[1], special: 'bomb' };
+          addPopup(width / 2, height / 2, 'TIE-BREAK!', '#fde047'); updateHud(); return;
+        }
+        if (mode === '2p') finishWithResult(scores[0] === scores[1] ? 'ড্র! 🤝' : (scores[0] > scores[1] ? 'P1 জিতেছে! 🏆' : 'P2 জিতেছে! 🏆'), `P1: ${scores[0]} • P2: ${scores[1]}`);
+        else finishWithResult('৩০ বল শেষ!', `তোমার ফাইনাল স্কোর: ${scores[0]} পয়েন্ট`);
+      }
+    }
+
+    let lastTs = 0;
+    function loop(ts) {
+      if (!running) return;
+      const dt = Math.min(0.03, (ts - lastTs) / 1000 || 0.016); lastTs = ts;
+      if (swapAnim) { swapAnim.t += dt / 0.16; if (swapAnim.t >= 1) swapAnim = null; }
+      if (bullet) {
+        bulletTrail.unshift({ x: bullet.x, y: bullet.y }); if (bulletTrail.length > 3) bulletTrail.pop();
+        const steps = 4, subDt = dt / steps, rightWall = gridLeft + COLS * 2 * R;
+        for (let s = 0; s < steps && bullet; s++) {
+          bullet.x += bullet.vx * subDt; bullet.y += bullet.vy * subDt;
+          if (bullet.x < gridLeft + R) { bullet.x = gridLeft + R; bullet.vx = Math.abs(bullet.vx); playTone(340, 0.03, 'sine'); }
+          if (bullet.x > rightWall) { bullet.x = rightWall; bullet.vx = -Math.abs(bullet.vx); playTone(340, 0.03, 'sine'); }
+          if (bullet.y <= gridTop + R) { snapBullet(); break; }
+          let hit = false;
+          for (let r = 0; r < grid.length && !hit; r++) {
+            for (let c = 0; c < COLS; c++) {
+              if (!grid[r][c]) continue;
+              const pt = cellCenter(r, c);
+              if (Math.hypot(bullet.x - pt.x, bullet.y - pt.y) <= R * 1.82) { hit = true; break; }
+            }
+          }
+          if (hit) { snapBullet(); break; }
+        }
+      }
+      for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; if (p.life <= 0) particles.splice(i, 1); }
+      for (let i = popups.length - 1; i >= 0; i--) { const pop = popups[i]; pop.y -= 36 * dt; pop.life -= dt; if (pop.life <= 0) popups.splice(i, 1); }
+      draw(); requestAnimationFrame(loop);
+    }
+
+    function drawPatternMark(x, y, r, color) {
+      if (!patternOn) return;
+      ctx.strokeStyle = 'rgba(7, 11, 20, 0.65)'; ctx.lineWidth = 2; ctx.beginPath();
+      if (color === '#ef4444') { ctx.moveTo(x - r * 0.35, y - r * 0.35); ctx.lineTo(x + r * 0.35, y + r * 0.35); }
+      else if (color === '#38bdf8') { ctx.arc(x, y, r * 0.32, 0, Math.PI * 2); }
+      else if (color === '#22c55e') { ctx.moveTo(x, y - r * 0.42); ctx.lineTo(x + r * 0.38, y + r * 0.32); ctx.lineTo(x - r * 0.38, y + r * 0.32); ctx.closePath(); }
+      else if (color === '#facc15') { ctx.rect(x - r * 0.3, y - r * 0.3, r * 0.6, r * 0.6); }
+      else { ctx.moveTo(x - r * 0.4, y); ctx.lineTo(x + r * 0.4, y); ctx.moveTo(x, y - r * 0.4); ctx.lineTo(x, y + r * 0.4); }
+      ctx.stroke();
+    }
+
+    function drawBubble(x, y, r, ballObj, alpha = 1) {
+      const color = typeof ballObj === 'string' ? ballObj : ballObj.color;
+      const special = typeof ballObj === 'string' ? null : ballObj.special;
+      const golden = typeof ballObj === 'object' && ballObj.golden;
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2);
+      ctx.fillStyle = special === 'rainbow' ? '#f8fafc' : color; ctx.fill();
+      ctx.lineWidth = golden ? 3 : 2;
+      ctx.strokeStyle = golden || special === 'bomb' ? '#fde047' : 'rgba(255,255,255,0.35)'; ctx.stroke();
+      drawPatternMark(x, y, r, color);
+      if (golden && !special) { ctx.fillStyle = '#090d16'; ctx.font = `900 ${Math.max(9, Math.floor(r * 0.62))}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', x, y + 1); }
+      else if (special === 'bomb') { ctx.fillStyle = '#090d16'; ctx.font = `900 ${Math.max(10, Math.floor(r * 0.72))}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💣', x, y + 1); }
+      else if (special === 'rainbow') { ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r * 0.46, 0, Math.PI * 2); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.24, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.42)'; ctx.fill(); }
+      ctx.restore();
+    }
+
+    function drawBankAim(s) {
+      const leftWall = gridLeft + R, rightWall = gridLeft + COLS * 2 * R;
+      let x = s.x, y = s.y, vx = Math.cos(aimAngle), vy = Math.sin(aimAngle), remaining = 270;
+      ghostTarget = null;
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.68)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let bounce = 0; bounce < 2 && remaining > 0; bounce++) {
+        let tWall = vx < 0 ? (leftWall - x) / vx : (vx > 0 ? (rightWall - x) / vx : Infinity);
+        const tTop = vy < 0 ? (gridTop + R - y) / vy : Infinity;
+        const t = Math.min(tWall, tTop, remaining);
+        if (!Number.isFinite(t) || t <= 0) break;
+        x += vx * t; y += vy * t; ctx.lineTo(x, y); remaining -= t;
+        if (t === tTop) break; vx = -vx;
+      }
+      ctx.stroke(); ctx.setLineDash([]); ghostTarget = { x, y };
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      const dangerY = gridTop + maxRows() * (R * 1.73) + R;
+      ctx.strokeStyle = ballsLeft <= 5 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(239, 68, 68, 0.38)';
+      ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(gridLeft, dangerY); ctx.lineTo(gridLeft + COLS * 2 * R + R, dangerY); ctx.stroke(); ctx.setLineDash([]);
+      const s = shooterPos(), nb = nextBubblePos();
+      ctx.strokeStyle = warmTheme ? 'rgba(251, 191, 36, 0.25)' : 'rgba(148, 163, 184, 0.2)'; ctx.lineWidth = 2;
+      ctx.strokeRect(gridLeft, gridTop, COLS * 2 * R + R, Math.max(120, s.y + R - gridTop));
+      for (let r = 0; r < grid.length; r++) for (let c = 0; c < COLS; c++) { if (!grid[r][c]) continue; const pt = cellCenter(r, c); drawBubble(pt.x, pt.y, R, grid[r][c]); }
+      if (!bullet && ballsLeft > 0 && running) {
+        drawBankAim(s);
+        if (ghostTarget) { ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ghostTarget.x, ghostTarget.y, R * 0.55, 0, Math.PI * 2); ctx.stroke(); }
+      }
+      if (ballsLeft > 0 || bullet) {
+        if (swapAnim) {
+          const p = Math.min(1, swapAnim.t), ease = p * (2 - p);
+          drawBubble(s.x + (nb.x - s.x) * ease, s.y + (nb.y - s.y) * ease, R * 1.12, swapAnim.fromCur);
+          drawBubble(nb.x + (s.x - nb.x) * ease, nb.y + (s.y - nb.y) * ease, nb.r, swapAnim.fromNext);
+        } else {
+          drawBubble(s.x, s.y, R * 1.12, currentBall);
+          if (ballsLeft > 0) drawBubble(nb.x, nb.y, nb.r, nextBall);
+        }
+      }
+      if (bullet) { bulletTrail.forEach((pt, idx) => drawBubble(pt.x, pt.y, R * (0.95 - idx * 0.16), bullet, 0.24 - idx * 0.06)); drawBubble(bullet.x, bullet.y, R * 1.12, bullet); }
+      for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life / 0.45); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      ctx.font = '900 13px system-ui'; ctx.textAlign = 'center';
+      for (const pop of popups) { ctx.globalAlpha = Math.max(0, pop.life / 0.9); ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y); }
+      ctx.globalAlpha = 1;
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      closeMenu(); if (!running || bullet || ballsLeft <= 0) return;
+      const rect = stage.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top, nb = nextBubblePos();
+      if (Math.hypot(x - nb.x, y - nb.y) <= nb.r + 14) { swapBalls(); return; }
+      aiming = true; updateAim(e.clientX, e.clientY);
+    });
+    stage.addEventListener('pointermove', (e) => { if (aiming && running) updateAim(e.clientX, e.clientY); });
+    stage.addEventListener('pointerup', () => { if (aiming) { aiming = false; shoot(); } });
+    stage.addEventListener('pointercancel', () => { aiming = false; });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && running) pauseGame('ট্যাব বদলানোয় পজ হয়েছে');
+      else if (!document.hidden && navigator.onLine && !isEmbedded) checkRealInternet(false);
+    });
+    window.addEventListener('online', () => { if (!isEmbedded) checkRealInternet(false); });
+    window.addEventListener('offline', () => { setNetBadge(false, 'অফলাইন'); clearCountdown(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const k = e.key.toLowerCase();
+      if (k === 's' || e.key === 'Shift') swapBalls();
+
+      if (/^[a-z]$/.test(k)) {
+        cheatBuffer = (cheatBuffer + k).slice(-ADMIN_CHEAT.length);
+        if (cheatBuffer === ADMIN_CHEAT && running) {
+          cheatBuffer = '';
+          triggerSecretBoost();
+        }
+      }
+    });
+    window.addEventListener('resize', resize);
+
+    loadScores(); resize();
+    if (isEmbedded) { setNetBadge(true, 'অনলাইন'); clearCountdown(); }
+    else { setNetBadge(false, 'অফলাইন'); }
+    if (!restoreAutoSaveIfAvailable()) { initGrid(); draw(); }
+    if (!isEmbedded && navigator.onLine) checkRealInternet(false);
+  </script>
+</body>
+</html>

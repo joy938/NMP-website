@@ -1,3 +1,5 @@
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
 // ঘরের ভেতরে Enter বা কমা থাকলেও সারি ঠিক রাখে
 export const parseCSV = (text) => {
   const rows = [];
@@ -34,4 +36,25 @@ export const parseCSV = (text) => {
     if (row.some((c) => c !== '')) rows.push(row);
   }
   return rows;
+};
+
+export const normalizeBn = (str) =>
+  String(str || '').normalize('NFC').toLowerCase().trim();
+
+export const toEnglishDigits = (str) =>
+  String(str || '').replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+
+export const toNumber = (str) => {
+  if (str === null || str === undefined || str === '') return 0;
+  const cleaned = toEnglishDigits(str).replace(/,/g, '').trim();
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+export const toBanglaNumber = (num) => {
+  if (num === null || num === undefined || num === '') return '০';
+  const value = Number(num);
+  if (!Number.isFinite(value)) return '০';
+  const formatted = value.toLocaleString('en-IN');
+  return formatted.replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 };

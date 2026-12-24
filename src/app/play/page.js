@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar';
 import Loader from '@/components/Loader';
 
-const CatcherGame = dynamic(() => import('@/components/games/CatcherGame'), {
+const BubbleShooterGame = dynamic(() => import('@/components/games/BubbleShooterGame'), {
   ssr: false,
   loading: () => <Loader text="গেম লোড হচ্ছে..." />,
 });
@@ -19,10 +19,10 @@ const StackGame = dynamic(() => import('@/components/games/StackGame'), {
 });
 
 export default function PlayHubPage() {
-  const [activeGame, setActiveGame] = useState('catcher');
+  const [activeGame, setActiveGame] = useState('bubble');
 
   const games = [
-    { id: 'catcher', name: '🧺 প্রদীপ ধরো' },
+    { id: 'bubble', name: '🫧 Bubble Shooter' },
     { id: 'tictactoe', name: '🪔 কাটাকুটি' },
     { id: 'stack', name: '🧱 মিনার সাজাও' },
   ];
@@ -46,7 +46,7 @@ export default function PlayHubPage() {
           </p>
         </div>
 
-        {/* ৩টি গেম বাছাইয়ের ট্যাব */}
+        {/* ৩টি গেম বাছাইয়ের ট্যাব */}
         <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-white p-1.5 rounded-2xl border border-amber-200 mb-5 shadow-2xs">
           {games.map((g) => (
             <button
@@ -65,7 +65,7 @@ export default function PlayHubPage() {
         </div>
 
         {/* সিলেক্ট করা গেম */}
-        {activeGame === 'catcher' && <CatcherGame />}
+        {activeGame === 'bubble' && <BubbleShooterGame />}
         {activeGame === 'tictactoe' && <TicTacToeGame />}
         {activeGame === 'stack' && <StackGame />}
       </div>
