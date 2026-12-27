@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nmp-offline-v9';
+const CACHE_NAME = 'nmp-offline-v10';
 const OFFLINE_URL = '/offline-game.html';
 
 self.addEventListener('install', (event) => {

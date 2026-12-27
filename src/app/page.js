@@ -2,6 +2,7 @@ import Navbar from '../components/Navbar';
 import Banner from '../components/Banner';
 import UpcomingPuja from '../components/UpcomingPuja';
 import TodaySmaranikaCard from '../components/TodaySmaranikaCard';
+import NewYearPopup from '../components/NewYearPopup';
 
 export default function Home() {
   const FACEBOOK_GROUP_LINK = "https://www.facebook.com/share/g/18qkaaH1Nw/";
@@ -66,7 +67,7 @@ export default function Home() {
             তথ্য সংশোধন ও পরামর্শ
           </h3>
           <p className="text-xs md:text-sm text-amber-900/80 mt-1 max-w-lg mx-auto">
-            প্রণামী বা চাঁদার হিসাবে কোনো ভুল চোখে পড়লে, নামের বানান ঠিক করতে চাইলে কিংবা পূজা ও পাড়ার উন্নয়ন নিয়ে কোনো পরামর্শ থাকলে সরাসরি আমাদের জানান।
+            প্রণামী বা চাঁদার হিসাবে কোনো ভুল চোখে পড়লে, নামের বানান ঠিক করতে চাইলে কিংবা পূজা ও পাড়ার উন্নয়ন নিয়ে কোনো পরামর্শ থাকলে সরাসরি আমাদের জানান।
           </p>
           <div className="mt-4">
             <a
@@ -80,6 +81,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <NewYearPopup />
     </div>
   );
 }
