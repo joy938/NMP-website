@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { readUpcomingCache, fetchUpcomingRow } from '../lib/upcoming';
 
 const getTimeGreeting = (date) => {
@@ -112,7 +111,7 @@ export default function Banner() {
         </div>
       )}
 
-      <div id="home" className="relative overflow-hidden bg-gradient-to-b from-red-600 to-amber-600 text-white py-14 px-4 text-center">
+      <div id="home" className="relative overflow-hidden bg-gradient-to-b from-red-600 to-amber-600 text-white py-12 px-4 text-center">
         {/* গভীরতা (Depth)-এর জন্য হালকা রেডিয়াল আলোর আভা */}
         <div
           aria-hidden="true"
@@ -147,78 +146,9 @@ export default function Banner() {
             className="h-0.5 w-28 sm:w-36 mx-auto mb-3 bg-gradient-to-r from-transparent via-amber-300 to-transparent opacity-90"
           />
 
-          <p className="text-base md:text-lg text-amber-100 max-w-xl mx-auto mb-8">
+          <p className="text-base md:text-lg text-amber-100 max-w-xl mx-auto">
             ঐক্য, ঐতিহ্য ও ভ্রাতৃত্বের মেলবন্ধন — আমাদের সকল পূজা ও সামাজিক আয়োজনের তথ্য একসাথে।
           </p>
-
-          {/* ব্যানারেই থাকা ৩টি অপশন কার্ড */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto text-left">
-            
-            {/* অপশন ১: নবজাগরণ একতা সংঘ (গ্লোয়িং লোগো রিং সহ) */}
-            <Link 
-              href="/sangha" 
-              className="bg-white text-gray-800 p-5 rounded-2xl shadow-md hover:shadow-2xl hover:-translate-y-2 active:scale-95 transition-all duration-300 border-t-4 border-red-600 flex flex-col justify-between group cursor-pointer"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-md">সংগঠন</span>
-                  <img 
-                    src="/logo.png" 
-                    alt="নবজাগরণ একতা সংঘ লোগো" 
-                    className="w-11 h-11 rounded-full object-contain bg-white p-0.5 ring-2 ring-amber-400/75 shadow-[0_0_16px_rgba(245,158,11,0.4)] group-hover:scale-105 transition-transform duration-300" 
-                  />
-                </div>
-                <h3 className="text-lg font-bold text-red-700 mt-2 group-hover:text-red-800 transition">
-                  নবজাগরণ একতা সংঘ
-                </h3>
-                <p className="text-xs text-gray-600 mt-1.5 leading-relaxed">
-                  আমাদের পাড়ার সংগঠন — যার মাধ্যমে সকল পূজা ও অনুষ্ঠান পরিচালিত হয়।
-                </p>
-              </div>
-              <div className="mt-4 text-red-600 font-bold text-xs flex items-center group-hover:translate-x-1 transition duration-200">
-                বিস্তারিত দেখুন →
-              </div>
-            </Link>
-
-            {/* অপশন ২: পূজার প্রণামী */}
-            <Link 
-              href="/pronami" 
-              className="bg-white text-gray-800 p-5 rounded-2xl shadow-md hover:shadow-2xl hover:-translate-y-2 active:scale-95 transition-all duration-300 border-t-4 border-amber-500 flex flex-col justify-between group cursor-pointer"
-            >
-              <div>
-                <span className="text-xs bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-md">আদায় / চাঁদা</span>
-                <h3 className="text-lg font-bold text-amber-700 mt-2.5 group-hover:text-amber-800 transition">
-                  পূজার প্রণামী
-                </h3>
-                <p className="text-xs text-gray-600 mt-1.5 leading-relaxed">
-                  কে কোন পূজায় কত টাকা দিল এবং বকেয়ার স্বচ্ছ ও নির্ভুল তালিকা।
-                </p>
-              </div>
-              <div className="mt-4 text-amber-600 font-bold text-xs flex items-center group-hover:translate-x-1 transition duration-200">
-                প্রণামীর হিসাব দেখুন →
-              </div>
-            </Link>
-
-            {/* অপশন ৩: পূজার খরচের বিস্তারিত */}
-            <Link 
-              href="/expenses" 
-              className="bg-white text-gray-800 p-5 rounded-2xl shadow-md hover:shadow-2xl hover:-translate-y-2 active:scale-95 transition-all duration-300 border-t-4 border-purple-600 flex flex-col justify-between group cursor-pointer"
-            >
-              <div>
-                <span className="text-xs bg-purple-100 text-purple-700 font-bold px-2.5 py-1 rounded-md">ব্যয়-বিবরণ</span>
-                <h3 className="text-lg font-bold text-purple-700 mt-2.5 group-hover:text-purple-800 transition">
-                  পূজার খরচের বিস্তারিত
-                </h3>
-                <p className="text-xs text-gray-600 mt-1.5 leading-relaxed">
-                  প্রতিমা, ডেকোরেশন, প্রসাদ ও বিবিধ খাতে মোট কত খরচ হলো তার হিসাব।
-                </p>
-              </div>
-              <div className="mt-4 text-purple-600 font-bold text-xs flex items-center group-hover:translate-x-1 transition duration-200">
-                খরচের হিসাব দেখুন →
-              </div>
-            </Link>
-
-          </div>
         </div>
       </div>
     </>
