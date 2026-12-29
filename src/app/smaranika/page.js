@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import Loader from '@/components/Loader';
@@ -7,19 +7,19 @@ import { parseCSV } from '../../lib/csv';
 import { readCache, writeCache } from '../../lib/cache';
 
 const ADMIN_PIN = '0000';
-const CACHE_KEY = 'nmp_cache_smaranika';
-const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/gviz/tq?tqx=out:csv&gid=0';
-const GOOGLE_SHEET_EDIT_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/edit?usp=sharing';
-const FORM_RESPONSES_URL = 'https://docs.google.com/spreadsheets/d/195i0GHHAcqHF4-ozdwHWMD9JFXad5XdZZUbHmzadeOM/edit#gid=885182989';
-const FORM_URL = 'https://forms.gle/EB5DWj56avu6H58r5';
+const CACHE_KEY = 'nmp_cache_smaranika_v2';
+const SHEET_ID = '1gaJwIAaq-KqnmpQ1P5jH8LaSMADP-AywBRQQSHThO3M';
+const GOOGLE_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
+const GOOGLE_SHEET_EDIT_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?usp=sharing`;
+const UPLOAD_SCRIPT_URL = process.env.NEXT_PUBLIC_SMARANIKA_UPLOAD_URL || '';
 
-// গুগল ড্রাইভ লিংককে সরাসরি ফাস্ট lh3 ইমেজ লিংকে রূপান্তর (w400 = ছোট ও দ্রুত)
-const formatImageUrl = (url) => {
+// গুগল ড্রাইভ লিংককে সরাসরি ফাস্ট lh3 ইমেজ লিংকে রূপান্তর
+const formatImageUrl = (url, size = 'w400') => {
   if (!url) return '';
   const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|thumbnail\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
   const match = url.match(driveRegex);
   if (match && match[1]) {
-    return `https://lh3.googleusercontent.com/d/${match[1]}=w400`;
+    return `https://lh3.googleusercontent.com/d/${match[1]}=${size}`;
   }
   return url;
 };
@@ -38,6 +38,31 @@ const getNumericYear = (yearStr, dateStr = '') => {
   const match = toEnglishDigits(yearStr || dateStr).match(/\b(19\d{2}|20\d{2})\b/);
   return match ? parseInt(match[0], 10) : 0;
 };
+
+// ক্লায়েন্ট-সাইড ছবি কম্প্রেস (স্মরণিকার ফ্রেমের জন্য হালকা ও দ্রুত)
+const compressImageToBase64 = (file, maxWidth = 800, quality = 0.8) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('ফাইল পড়া যায়নি।'));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('ছবি প্রসেস করা যায়নি।'));
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('ক্যানভাস তৈরি হয়নি।'));
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
 
 // প্রয়াণের তারিখ আজকের তারিখের সাথে মিলছে কি না তা যাচাই
 const isTodayAnniversary = (dateStr, today) => {
@@ -127,6 +152,18 @@ export default function SmaranikaPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
+  // ইন-পেজ স্মরণিকা আপলোড মডাল স্টেট
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [uploadName, setUploadName] = useState('');
+  const [uploadDate, setUploadDate] = useState('');
+  const [uploadYear, setUploadYear] = useState('');
+  const [uploadDetails, setUploadDetails] = useState('');
+  const [uploadPreview, setUploadPreview] = useState('');
+  const [uploadBase64, setUploadBase64] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState('');
+  const uploadInputRef = useRef(null);
+
   const fetchSmaranikaData = async (silent = false) => {
     if (!silent) setIsLoading(true);
     setIsError(false);
@@ -143,19 +180,24 @@ export default function SmaranikaPage() {
         if (cols.length >= 2 && cols[0]) {
           const numYr = getNumericYear(cols[2], cols[1]);
           parsed.push({
-            id: i,
+            id: `${i}-${cols[0]}`,
+            rowIndex: i,
             key: normalizeBn(cols[0]),
             name: cols[0],
             date: cols[1] || 'তারিখ জানা নেই',
             year: numYr ? String(numYr) : (cols[2] ? toEnglishDigits(cols[2]).trim() : ''),
-            photoUrl: formatImageUrl(cols[3] || ''),
+            photoUrl: formatImageUrl(cols[3] || '', 'w400'),
             details: cols[4] || '',
           });
         }
       }
 
-      // সাল অনুযায়ী সাজানো: নতুন বছর আগে, পুরনো বছর পরে
-      parsed.sort((a, b) => getNumericYear(b.year, b.date) - getNumericYear(a.year, a.date));
+      // সাল অনুযায়ী সাজানো; একই সালে রো ২-এর নতুন এন্ট্রি আগে থাকে
+      parsed.sort((a, b) => {
+        const yrDiff = getNumericYear(b.year, b.date) - getNumericYear(a.year, a.date);
+        if (yrDiff !== 0) return yrDiff;
+        return a.rowIndex - b.rowIndex;
+      });
 
       setSouls(parsed);
       setFailedPhotos({});
@@ -190,6 +232,84 @@ export default function SmaranikaPage() {
       }
     } catch {}
   }, []);
+
+  const handleSelectUploadFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadStatus('ছবি অপ্টিমাইজ হচ্ছে...');
+    try {
+      const compressed = await compressImageToBase64(file, 800, 0.8);
+      setUploadPreview(compressed);
+      setUploadBase64(compressed);
+      setUploadStatus('');
+    } catch (err) {
+      setUploadStatus(err.message || 'ছবি প্রসেস করা যায়নি।');
+    }
+  };
+
+  const resetUploadModal = () => {
+    setShowUploadModal(false);
+    setUploadName('');
+    setUploadDate('');
+    setUploadYear('');
+    setUploadDetails('');
+    setUploadPreview('');
+    setUploadBase64('');
+    setUploadStatus('');
+    if (uploadInputRef.current) uploadInputRef.current.value = '';
+  };
+
+  const handleUploadSubmit = async (e) => {
+    e.preventDefault();
+    if (!UPLOAD_SCRIPT_URL) {
+      setUploadStatus('আপলোড URL সেট করা নেই (.env.local-এ NEXT_PUBLIC_SMARANIKA_UPLOAD_URL দিন)।');
+      return;
+    }
+
+    const cleanName = uploadName.trim();
+    const cleanDate = uploadDate.trim();
+    if (!cleanName || !cleanDate) {
+      setUploadStatus('নাম ও প্রয়াণের তারিখ আবশ্যক।');
+      return;
+    }
+
+    const extractedYear =
+      toEnglishDigits(uploadYear).match(/\b(19\d{2}|20\d{2})\b/)?.[0] ||
+      toEnglishDigits(cleanDate).match(/\b(19\d{2}|20\d{2})\b/)?.[0] ||
+      '';
+
+    setIsUploading(true);
+    setUploadStatus('ড্রাইভ ও শিটে সংরক্ষণ হচ্ছে...');
+
+    try {
+      await fetch(UPLOAD_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          name: cleanName,
+          date: cleanDate,
+          year: extractedYear,
+          details: uploadDetails.trim(),
+          imageBase64: uploadBase64,
+          mimeType: 'image/jpeg',
+        }),
+      });
+
+      setUploadStatus('তথ্য পাঠানো হয়েছে! স্মরণিকা আপডেট হচ্ছে...');
+      setSelectedYear('সব');
+      setSearchQuery('');
+
+      setTimeout(async () => {
+        await fetchSmaranikaData(true);
+        resetUploadModal();
+      }, 2000);
+    } catch {
+      setUploadStatus('সংরক্ষণে সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const handleLightDiya = (soul) => {
     const updated = { ...litDiyas, [soul.key]: true, [soul.id]: true };
@@ -234,7 +354,6 @@ export default function SmaranikaPage() {
       <Navbar />
 
       <div className="max-w-5xl mx-auto py-4 md:py-8 px-4">
-        
         {/* টপ বার */}
         <div className="flex flex-wrap justify-between items-center gap-2 mb-4 md:mb-6">
           <Link href="/" className="inline-flex items-center text-amber-800 hover:text-amber-950 font-medium text-sm">
@@ -244,14 +363,6 @@ export default function SmaranikaPage() {
           <div className="flex flex-wrap items-center gap-2">
             {isAdmin ? (
               <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={FORM_RESPONSES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1 shadow-sm"
-                >
-                  <span>📩</span> ফর্মের তথ্য দেখুন
-                </a>
                 <a
                   href={GOOGLE_SHEET_EDIT_URL}
                   target="_blank"
@@ -287,7 +398,7 @@ export default function SmaranikaPage() {
           </div>
         </div>
 
-        {/* হেডার ব্যানার (মোবাইলে কম্প্যাক্ট) */}
+        {/* হেডার ব্যানার */}
         <div className="bg-gradient-to-b from-stone-800 to-stone-900 text-white px-4 py-4 sm:p-6 md:p-9 rounded-2xl md:rounded-3xl shadow-xl mb-5 md:mb-8 text-center border-t-4 border-amber-500 relative overflow-hidden">
           <div className="flex items-center justify-center gap-2 md:block">
             <span className="text-2xl md:text-3xl md:block md:mb-2">🪔</span>
@@ -305,22 +416,19 @@ export default function SmaranikaPage() {
           </div>
 
           <div className="mt-3 md:mt-5">
-            <a
-              href={FORM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 bg-amber-100 hover:bg-white text-stone-900 px-4 py-2 md:px-5 md:py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md transition hover:scale-105"
+            <button
+              type="button"
+              onClick={() => setShowUploadModal(true)}
+              className="inline-flex items-center gap-1.5 bg-amber-100 hover:bg-white text-stone-900 px-4 py-2 md:px-5 md:py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md transition hover:scale-105 cursor-pointer"
             >
               <span>🕊️</span> স্মরণিকায় তথ্য যোগ করুন
-            </a>
+            </button>
           </div>
         </div>
 
         {/* ফিল্টার ও সার্চ বার */}
         <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-3.5 md:p-4 mb-6 md:mb-8">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
-            
-            {/* বছর নির্বাচন */}
             <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
               <span className="text-xs font-bold text-stone-600 mr-1 shrink-0">সাল:</span>
               <button
@@ -348,7 +456,6 @@ export default function SmaranikaPage() {
               ))}
             </div>
 
-            {/* সার্চ বক্স */}
             <div className="relative w-full sm:w-64">
               <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-stone-400 text-xs">
                 🔍
@@ -369,7 +476,6 @@ export default function SmaranikaPage() {
                 </button>
               )}
             </div>
-
           </div>
         </div>
 
@@ -380,13 +486,13 @@ export default function SmaranikaPage() {
           </div>
         ) : isError ? (
           <div className="py-12 text-center text-red-600 text-sm">
-            গুগল শিট লোড করতে সমস্যা হয়েছে। শিটটির শেয়ারিং পারমিশন 'Anyone with the link' আছে কি না চেক করুন।
+            গুগল শিট লোড করতে সমস্যা হয়েছে। শিটটির শেয়ারিং পারমিশন &apos;Anyone with the link&apos; আছে কি না চেক করুন।
           </div>
         ) : filteredSouls.length === 0 ? (
           <div className="bg-white p-12 text-center text-stone-400 rounded-2xl border border-stone-200 text-sm">
             {searchQuery
               ? `"${searchQuery}" নামে কাউকে পাওয়া যায়নি।`
-              : `এই বছরে কোনো রেকর্ড যুক্ত নেই। গুগল শিটে নাম লিখলে এখানে চলে আসবে।`}
+              : 'এই বছরে কোনো রেকর্ড যুক্ত নেই। নতুন তথ্য যোগ করলে এখানে চলে আসবে।'}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
@@ -410,7 +516,6 @@ export default function SmaranikaPage() {
                   <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-amber-600 to-amber-400"></div>
 
                   <div>
-                    {/* আজ প্রয়াণ বার্ষিকী হলে বিশেষ ব্যাজ */}
                     {isAnniversary && (
                       <div className="mb-2.5 flex justify-center">
                         <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full animate-pulse">
@@ -419,7 +524,6 @@ export default function SmaranikaPage() {
                       </div>
                     )}
 
-                    {/* ছবি অথবা প্রদীপের ফ্রেম (ক্লিক করলে বিস্তারিত পপআপ খুলবে) */}
                     <div
                       onClick={() => setSelectedSoul(soul)}
                       title="বিস্তারিত দেখতে ছবিতে ক্লিক করুন"
@@ -439,12 +543,10 @@ export default function SmaranikaPage() {
                       )}
                     </div>
 
-                    {/* নাম */}
                     <h3 className="font-bold text-base md:text-lg text-stone-900 tracking-tight">
                       {soul.name}
                     </h3>
 
-                    {/* প্রয়াণের তারিখ ও কত বছর আগে */}
                     <p className="text-xs text-stone-600 mt-1 font-medium">
                       প্রয়াণ: <span className="text-stone-800 font-semibold">{soul.date}</span>
                       {yearsAgo && (
@@ -453,7 +555,6 @@ export default function SmaranikaPage() {
                     </p>
                   </div>
 
-                  {/* প্রদীপ প্রজ্বলন বোতাম */}
                   <div className="mt-5 pt-3 border-t border-stone-100 flex flex-col items-center">
                     <button
                       onClick={() => handleLightDiya(soul)}
@@ -472,10 +573,118 @@ export default function SmaranikaPage() {
             })}
           </div>
         )}
-
       </div>
 
-      {/* ছবিতে ক্লিক করলে শুধু নাম ও বিস্তারিত তথ্য পপআপ */}
+      {/* ইন-পেজ স্মরণিকায় তথ্য যোগ করার মডাল */}
+      {showUploadModal && (
+        <div
+          onClick={resetUploadModal}
+          className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-amber-200 my-auto max-h-[92vh] overflow-y-auto"
+          >
+            <div className="h-1.5 bg-gradient-to-r from-amber-400 via-amber-600 to-amber-400" />
+            <div className="p-5 sm:p-6">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-extrabold text-stone-900">🕊️ স্মরণিকায় তথ্য যোগ করুন</h3>
+                <button
+                  type="button"
+                  onClick={resetUploadModal}
+                  className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm flex items-center justify-center cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleUploadSubmit} className="space-y-3">
+                <p className="text-[11px] sm:text-xs text-stone-600 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-2 leading-snug">
+                  <strong className="text-stone-900">আবশ্যিক:</strong> নাম, প্রয়াণের তারিখ •{' '}
+                  <strong className="text-stone-900">ঐচ্ছিক:</strong> ছবি, সাল, বিস্তারিত তথ্য
+                </p>
+
+                <label className="block border-2 border-dashed border-amber-300 hover:border-amber-600 rounded-2xl p-4 text-center cursor-pointer bg-amber-50/50 transition">
+                  {uploadPreview ? (
+                    <img
+                      src={uploadPreview}
+                      alt="প্রিভিউ"
+                      className="w-24 h-24 object-cover rounded-full mx-auto border-2 border-amber-400"
+                    />
+                  ) : (
+                    <div className="py-4 text-xs sm:text-sm text-stone-600">
+                      <div className="text-2xl mb-1">🪔</div>
+                      ছবি বেছে নিন (ঐচ্ছিক, অটো কম্প্রেস হবে)
+                    </div>
+                  )}
+                  <input
+                    ref={uploadInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleSelectUploadFile}
+                  />
+                </label>
+
+                <input
+                  type="text"
+                  placeholder="পরলোকগত ব্যক্তির নাম (আবশ্যিক)"
+                  value={uploadName}
+                  onChange={(e) => setUploadName(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm outline-none focus:border-amber-600"
+                />
+
+                <input
+                  type="text"
+                  placeholder="প্রয়াণের তারিখ (যেমন: ১৫ আগস্ট ২০২৪)"
+                  value={uploadDate}
+                  onChange={(e) => setUploadDate(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm outline-none focus:border-amber-600"
+                />
+
+                <input
+                  type="text"
+                  placeholder="সাল (ঐচ্ছিক, যেমন: ২০২৪)"
+                  value={uploadYear}
+                  onChange={(e) => setUploadYear(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm outline-none focus:border-amber-600"
+                />
+
+                <textarea
+                  rows={3}
+                  placeholder="বিস্তারিত তথ্য / স্মৃতিকথা (ঐচ্ছিক)"
+                  value={uploadDetails}
+                  onChange={(e) => setUploadDetails(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-sm outline-none focus:border-amber-600 resize-none"
+                />
+
+                {uploadStatus && (
+                  <p className="text-xs font-semibold text-center text-amber-800">{uploadStatus}</p>
+                )}
+
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={resetUploadModal}
+                    className="flex-1 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-bold cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isUploading}
+                    className="flex-1 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 disabled:opacity-60 text-amber-100 text-sm font-bold cursor-pointer"
+                  >
+                    {isUploading ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ছবিতে ক্লিক করলে নাম ও বিস্তারিত তথ্য পপআপ */}
       {selectedSoul && (
         <div
           onClick={() => setSelectedSoul(null)}
@@ -521,7 +730,7 @@ export default function SmaranikaPage() {
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
             <h3 className="text-lg font-bold text-gray-800 mb-1">অ্যাডমিন প্রবেশ</h3>
             <p className="text-xs text-gray-500 mb-4">গুগল শিট খুলতে ৪ ডিজিটের পিন লিখুন।</p>
-            
+
             <form onSubmit={handleAdminLogin}>
               <input
                 type="password"
@@ -534,7 +743,7 @@ export default function SmaranikaPage() {
                 autoFocus
               />
               {pinError && <p className="text-xs text-red-600 mb-3">{pinError}</p>}
-              
+
               <div className="flex gap-2 justify-end mt-4">
                 <button
                   type="button"

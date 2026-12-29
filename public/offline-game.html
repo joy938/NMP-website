@@ -130,9 +130,9 @@
     .dot { width: 7px; height: 7px; border-radius: 999px; background: #f59e0b; }
     .net-badge.online .dot { background: #22c55e; }
     .badge.danger {
-      background: rgba(239, 68, 68, 0.24);
+      background: rgba(239, 68, 68, 0.28);
       color: #fecdd3;
-      border-color: rgba(248, 113, 113, 0.7);
+      border-color: rgba(248, 113, 113, 0.85);
       animation: pulseWarn 0.9s infinite alternate;
     }
     @keyframes pulseWarn {
@@ -250,7 +250,7 @@
       <span class="p1">P1: <span id="s1">0</span></span>
       <span id="p2Hud" class="p2" style="display:none;">P2: <span id="s2">0</span></span>
       <span id="lvEl" class="badge">Lv 1</span>
-      <span id="ballsEl" class="badge">বল: 30</span>
+      <span id="ballsEl" class="badge">শট: 0</span>
     </div>
     <div class="btns">
       <button id="m1" class="active" onclick="setMode('1p')">1P</button>
@@ -277,7 +277,7 @@
       <div id="p2FormatRow" class="menu-row" style="display:none;">
         <span>2P Mode</span>
         <select id="p2Format" onchange="setP2Format(this.value)">
-          <option value="standard">30 Balls</option>
+          <option value="standard">Endless Line</option>
           <option value="tiebreak">Tie-Break</option>
         </select>
       </div>
@@ -305,7 +305,7 @@
     <div id="overlay" class="overlay show">
       <h1 id="title">Neon Bubble Shooter</h1>
       <div id="matchTag" class="tag" style="display:none;"></div>
-      <p id="desc">এমবি না থাকায় অফলাইন গেম চালু আছে। ★ ফাটালে +45 বোনাস, পাশের বল ট্যাপ করলে রঙ বদলায়।</p>
+      <p id="desc">বল না ফাটিয়ে নিচের লাল দাগে পৌঁছালে Game Over! ★ ফাটালে +45 বোনাস, পাশের বল ট্যাপ করলে রঙ বদলায়।</p>
       <div class="overlay-actions">
         <button id="resumeBtn" class="start-btn" style="display:none;" onclick="resumeGame()">চালিয়ে যাও</button>
         <button class="start-btn" onclick="startGame()">নতুন গেম / Rematch</button>
@@ -371,7 +371,6 @@
     const COLORS = ['#ef4444', '#38bdf8', '#22c55e', '#facc15', '#c084fc'];
     const COLS = 9;
     const INIT_ROWS = 5;
-    const MAX_BALLS = 30;
     const BEST_KEY = 'nmp_bubble_best_v2';
     const SAVE_KEY = 'nmp_bubble_autosave_v1';
     const MILESTONE_KEY = 'nmp_bubble_milestones_v1';
@@ -387,10 +386,11 @@
     let todayScore = 0;
     let bestCelebrated = false;
     let level = 1;
-    let ballsLeft = MAX_BALLS;
+    let shotsFired = 0;
     let currentPlayer = 0;
     let shotsSinceDrop = 0;
-    let dropEvery = 6;
+    let dropEvery = 5;
+    let dangerAlert = false;
     let running = false;
     let paused = false;
     let lastSummary = '';
@@ -425,8 +425,8 @@
 
     function triggerSecretBoost() {
       if (!running) return;
-      ballsLeft += 15;
       currentBall = { color: currentBall.color, special: 'bomb' };
+      shotsSinceDrop = 0;
       updateHud();
       saveGameState();
       draw();
@@ -566,7 +566,7 @@
       if (!running && !paused) return;
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
-          mode, p2Format, tieBreakActive, scores, streaks, level, ballsLeft,
+          mode, p2Format, tieBreakActive, scores, streaks, level, shotsFired,
           currentPlayer, shotsSinceDrop, dropEvery, grid, currentBall, nextBall,
         }));
       } catch {}
@@ -577,17 +577,17 @@
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
         const data = JSON.parse(raw);
-        if (!data || !Array.isArray(data.grid) || data.ballsLeft <= 0) return false;
+        if (!data || !Array.isArray(data.grid) || data.grid.length === 0) return false;
         mode = data.mode === '2p' ? '2p' : '1p';
         p2Format = data.p2Format === 'tiebreak' ? 'tiebreak' : 'standard';
         tieBreakActive = Boolean(data.tieBreakActive);
         scores = Array.isArray(data.scores) ? data.scores : [0, 0];
         streaks = Array.isArray(data.streaks) ? data.streaks : [0, 0];
         level = Number(data.level || 1);
-        ballsLeft = Number(data.ballsLeft);
+        shotsFired = Number(data.shotsFired || 0);
         currentPlayer = data.currentPlayer === 1 ? 1 : 0;
         shotsSinceDrop = Number(data.shotsSinceDrop || 0);
-        dropEvery = Number(data.dropEvery || 6);
+        dropEvery = Number(data.dropEvery || 5);
         grid = data.grid;
         sanitizeGrid();
         currentBall = data.currentBall || randomBall();
@@ -600,7 +600,7 @@
         paused = true; running = false;
         updateHud();
         titleEl.textContent = 'গেম পজ (Auto-Saved)';
-        descEl.textContent = `আগের রাউন্ড সেভ আছে • P1: ${scores[0]}${mode === '2p' ? ` • P2: ${scores[1]}` : ''} • বাকি বল: ${ballsLeft}`;
+        descEl.textContent = `আগের রাউন্ড সেভ আছে • P1: ${scores[0]}${mode === '2p' ? ` • P2: ${scores[1]}` : ''} • শট: ${shotsFired}`;
         resumeBtn.textContent = 'চালিয়ে যাও';
         resumeBtn.onclick = () => resumeGame();
         resumeBtn.style.display = 'inline-block';
@@ -647,7 +647,7 @@
       saveGameState();
       pauseBtn.classList.add('active');
       titleEl.textContent = reasonText;
-      descEl.textContent = `P1: ${scores[0]}${mode === '2p' ? ` • P2: ${scores[1]}` : ''} • বাকি বল: ${ballsLeft}`;
+      descEl.textContent = `P1: ${scores[0]}${mode === '2p' ? ` • P2: ${scores[1]}` : ''} • শট: ${shotsFired}`;
       resumeBtn.textContent = 'চালিয়ে যাও';
       resumeBtn.onclick = () => resumeGame();
       resumeBtn.style.display = 'inline-block';
@@ -692,13 +692,17 @@
     function nextBubblePos() { const s = shooterPos(); return { x: s.x + R * 3.1, y: s.y + 4, r: R * 0.78 }; }
 
     function swapBalls() {
-      if (!running || bullet || ballsLeft <= 0 || swapAnim) return;
+      if (!running || bullet || swapAnim) return;
       swapAnim = { t: 0, fromCur: { ...currentBall }, fromNext: { ...nextBall } };
       currentBall = swapAnim.fromNext; nextBall = swapAnim.fromCur;
       playTone(560, 0.05, 'triangle'); vibrate(12); saveGameState();
     }
 
     function maxRows() { const s = shooterPos(); return Math.max(4, Math.floor((s.y - R * 2.4 - gridTop) / (R * 1.73))); }
+
+    function getDangerLineY() {
+      return gridTop + maxRows() * (R * 1.73) + R;
+    }
 
     function initGrid() {
       grid = [];
@@ -729,15 +733,15 @@
     function updateHud() {
       s1El.textContent = scores[0]; s2El.textContent = scores[1];
       lvEl.textContent = `Lv ${level}`;
-      ballsEl.textContent = tieBreakActive ? `TB: ${Math.max(0, ballsLeft)}` : `বল: ${Math.max(0, ballsLeft)}`;
-      ballsEl.classList.toggle('danger', ballsLeft <= 5 && ballsLeft > 0);
+      ballsEl.textContent = tieBreakActive ? 'TB' : `শট: ${shotsFired}`;
+      ballsEl.classList.toggle('danger', dangerAlert);
     }
 
     function startGame() {
       resize(); loadScores(); clearAutoSave(); closeMenu();
       paused = false; tieBreakActive = false; bestCelebrated = false; level = 1;
-      scores = [0, 0]; streaks = [0, 0]; ballsLeft = MAX_BALLS; currentPlayer = 0;
-      shotsSinceDrop = 0; dropEvery = 6; bullet = null; bulletTrail = []; swapAnim = null;
+      scores = [0, 0]; streaks = [0, 0]; shotsFired = 0; currentPlayer = 0;
+      shotsSinceDrop = 0; dropEvery = 5; dangerAlert = false; bullet = null; bulletTrail = []; swapAnim = null;
       aiming = false; ghostTarget = null; aimAngle = -Math.PI / 2; particles = []; popups = [];
       currentBall = randomBall(); nextBall = randomBall();
       initGrid(); running = true;
@@ -752,9 +756,9 @@
 
     function startNextLevel() {
       level++;
-      ballsLeft = MAX_BALLS;
       shotsSinceDrop = 0;
-      dropEvery = Math.max(3, 6 - Math.floor((level - 1) / 2));
+      dropEvery = Math.max(3, 5 - Math.floor((level - 1) / 2));
+      dangerAlert = false;
       bullet = null; bulletTrail = []; swapAnim = null; aiming = false;
       currentBall = randomBall(); nextBall = randomBall();
       initGrid();
@@ -778,9 +782,9 @@
     }
 
     function shoot() {
-      if (!running || bullet || ballsLeft <= 0) return;
+      if (!running || bullet) return;
       const s = shooterPos(); const speed = Math.max(1080, R * 58);
-      ballsLeft--; bulletTrail = [];
+      shotsFired++; bulletTrail = [];
       bullet = { x: s.x, y: s.y, vx: Math.cos(aimAngle) * speed, vy: Math.sin(aimAngle) * speed, color: currentBall.color, special: currentBall.special };
       currentBall = nextBall; nextBall = randomBall();
       playTone(680, 0.05, 'sine'); updateHud();
@@ -922,7 +926,7 @@
       }
 
       saveScoresIfNeeded(); bullet = null; bulletTrail = []; shotsSinceDrop++;
-      if (!tieBreakActive && ballsLeft > 0 && shotsSinceDrop >= dropEvery) {
+      if (!tieBreakActive && shotsSinceDrop >= dropEvery) {
         shotsSinceDrop = 0;
         grid.unshift(new Array(COLS).fill(null).map(() => ({ color: COLORS[Math.floor(Math.random() * COLORS.length)], golden: Math.random() < 0.12 })));
         if (dropEvery > 3 && (scores[0] + scores[1]) > 180) dropEvery--;
@@ -936,18 +940,27 @@
 
     function checkGameEnd() {
       let hasBubble = false;
+      const dangerY = getDangerLineY();
+      let nearDanger = false;
+
       for (let r = 0; r < grid.length; r++) {
         for (let c = 0; c < COLS; c++) {
           if (grid[r][c]) {
             hasBubble = true;
-            if (r >= maxRows()) {
-              if (mode === '2p') finishWithResult(scores[0] === scores[1] ? 'ড্র!' : (scores[0] > scores[1] ? 'P1 জিতেছে! 🏆' : 'P2 জিতেছে! 🏆'), `P1: ${scores[0]} • P2: ${scores[1]}`);
-              else finishWithResult('Game Over', `তোমার স্কোর: ${scores[0]} পয়েন্ট`);
+            const pt = cellCenter(r, c);
+            if (pt.y + R * 0.85 >= dangerY - R * 1.6) nearDanger = true;
+            if (r >= maxRows() || pt.y + R >= dangerY) {
+              if (mode === '2p') finishWithResult(scores[0] === scores[1] ? 'ড্র!' : (scores[0] > scores[1] ? 'P1 জিতেছে! 🏆' : 'P2 জিতেছে! 🏆'), `বল সীমা রেখা পার করেছে • P1: ${scores[0]} • P2: ${scores[1]}`);
+              else finishWithResult('Game Over', `বল নিচের দাগে পৌঁছে গেছে! স্কোর: ${scores[0]} পয়েন্ট`);
               return;
             }
           }
         }
       }
+
+      dangerAlert = nearDanger;
+      updateHud();
+
       if (!hasBubble) {
         scores[currentPlayer] += 120; recordMilestone('board_clear', 'Board Clear!'); saveScoresIfNeeded();
         if (mode === '1p') {
@@ -963,15 +976,6 @@
           return;
         }
         finishWithResult(scores[0] === scores[1] ? 'ড্র! 🎉' : (scores[0] > scores[1] ? 'P1 জিতেছে! 🏆' : 'P2 জিতেছে! 🏆'), `Board Clear +120 • P1: ${scores[0]} • P2: ${scores[1]}`);
-        return;
-      }
-      if (ballsLeft <= 0 && !bullet) {
-        if (mode === '2p' && p2Format === 'tiebreak' && scores[0] === scores[1] && !tieBreakActive) {
-          tieBreakActive = true; ballsLeft = 4; currentBall = { color: COLORS[0], special: 'rainbow' }; nextBall = { color: COLORS[1], special: 'bomb' };
-          addPopup(width / 2, height / 2, 'TIE-BREAK!', '#fde047'); updateHud(); return;
-        }
-        if (mode === '2p') finishWithResult(scores[0] === scores[1] ? 'ড্র! 🤝' : (scores[0] > scores[1] ? 'P1 জিতেছে! 🏆' : 'P2 জিতেছে! 🏆'), `P1: ${scores[0]} • P2: ${scores[1]}`);
-        else finishWithResult('৩০ বল শেষ!', `তোমার ফাইনাল স্কোর: ${scores[0]} পয়েন্ট`);
       }
     }
 
@@ -1051,26 +1055,37 @@
 
     function draw() {
       ctx.clearRect(0, 0, width, height);
-      const dangerY = gridTop + maxRows() * (R * 1.73) + R;
-      ctx.strokeStyle = ballsLeft <= 5 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(239, 68, 68, 0.38)';
-      ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(gridLeft, dangerY); ctx.lineTo(gridLeft + COLS * 2 * R + R, dangerY); ctx.stroke(); ctx.setLineDash([]);
+      const dangerY = getDangerLineY();
+      ctx.save();
+      ctx.strokeStyle = dangerAlert ? 'rgba(239, 68, 68, 0.95)' : 'rgba(239, 68, 68, 0.55)';
+      ctx.lineWidth = dangerAlert ? 3 : 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(gridLeft, dangerY);
+      ctx.lineTo(gridLeft + COLS * 2 * R + R, dangerY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = dangerAlert ? '#fca5a5' : 'rgba(252, 165, 165, 0.8)';
+      ctx.font = '700 10px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('সীমা রেখা (Game Over)', gridLeft + 6, dangerY - 5);
+      ctx.restore();
+
       const s = shooterPos(), nb = nextBubblePos();
       ctx.strokeStyle = warmTheme ? 'rgba(251, 191, 36, 0.25)' : 'rgba(148, 163, 184, 0.2)'; ctx.lineWidth = 2;
       ctx.strokeRect(gridLeft, gridTop, COLS * 2 * R + R, Math.max(120, s.y + R - gridTop));
       for (let r = 0; r < grid.length; r++) for (let c = 0; c < COLS; c++) { if (!grid[r][c]) continue; const pt = cellCenter(r, c); drawBubble(pt.x, pt.y, R, grid[r][c]); }
-      if (!bullet && ballsLeft > 0 && running) {
+      if (!bullet && running) {
         drawBankAim(s);
         if (ghostTarget) { ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ghostTarget.x, ghostTarget.y, R * 0.55, 0, Math.PI * 2); ctx.stroke(); }
       }
-      if (ballsLeft > 0 || bullet) {
-        if (swapAnim) {
-          const p = Math.min(1, swapAnim.t), ease = p * (2 - p);
-          drawBubble(s.x + (nb.x - s.x) * ease, s.y + (nb.y - s.y) * ease, R * 1.12, swapAnim.fromCur);
-          drawBubble(nb.x + (s.x - nb.x) * ease, nb.y + (s.y - nb.y) * ease, nb.r, swapAnim.fromNext);
-        } else {
-          drawBubble(s.x, s.y, R * 1.12, currentBall);
-          if (ballsLeft > 0) drawBubble(nb.x, nb.y, nb.r, nextBall);
-        }
+      if (swapAnim) {
+        const p = Math.min(1, swapAnim.t), ease = p * (2 - p);
+        drawBubble(s.x + (nb.x - s.x) * ease, s.y + (nb.y - s.y) * ease, R * 1.12, swapAnim.fromCur);
+        drawBubble(nb.x + (s.x - nb.x) * ease, nb.y + (s.y - nb.y) * ease, nb.r, swapAnim.fromNext);
+      } else {
+        drawBubble(s.x, s.y, R * 1.12, currentBall);
+        drawBubble(nb.x, nb.y, nb.r, nextBall);
       }
       if (bullet) { bulletTrail.forEach((pt, idx) => drawBubble(pt.x, pt.y, R * (0.95 - idx * 0.16), bullet, 0.24 - idx * 0.06)); drawBubble(bullet.x, bullet.y, R * 1.12, bullet); }
       for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life / 0.45); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
@@ -1081,7 +1096,7 @@
     }
 
     stage.addEventListener('pointerdown', (e) => {
-      closeMenu(); if (!running || bullet || ballsLeft <= 0) return;
+      closeMenu(); if (!running || bullet) return;
       const rect = stage.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top, nb = nextBubblePos();
       if (Math.hypot(x - nb.x, y - nb.y) <= nb.r + 14) { swapBalls(); return; }
       aiming = true; updateAim(e.clientX, e.clientY);

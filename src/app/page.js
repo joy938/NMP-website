@@ -1,14 +1,18 @@
+'use client';
+import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import Banner from '../components/Banner';
 import UpcomingPuja from '../components/UpcomingPuja';
 import TodaySmaranikaCard from '../components/TodaySmaranikaCard';
 import NewYearPopup from '../components/NewYearPopup';
+import FeedbackModal from '../components/FeedbackModal';
 
 export default function Home() {
   const FACEBOOK_GROUP_LINK = "https://www.facebook.com/share/g/18qkaaH1Nw/";
   const MESSENGER_GROUP_LINK = "https://m.me/j/YEaDiAW7fWW_VYHH";
   const WHATSAPP_GROUP_LINK = "https://chat.whatsapp.com/BvN5tcgY2rW2Xl2kmem1Tl";
-  const FEEDBACK_FORM_LINK = "https://forms.gle/ecekat2Lqb7kVv3ZA";
+
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   return (
     <div>
@@ -70,19 +74,23 @@ export default function Home() {
             প্রণামী বা চাঁদার হিসাবে কোনো ভুল চোখে পড়লে, নামের বানান ঠিক করতে চাইলে কিংবা পূজা ও পাড়ার উন্নয়ন নিয়ে কোনো পরামর্শ থাকলে সরাসরি আমাদের জানান।
           </p>
           <div className="mt-4">
-            <a
-              href={FEEDBACK_FORM_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white text-xs md:text-sm font-bold px-5 py-2.5 rounded-xl shadow-md shadow-red-700/25 hover:-translate-y-0.5 active:scale-95 transition-all duration-200"
+            <button
+              type="button"
+              onClick={() => setShowFeedbackModal(true)}
+              className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white text-xs md:text-sm font-bold px-5 py-2.5 rounded-xl shadow-md shadow-red-700/25 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer"
             >
               <span>✍️</span> বার্তা / মতামত পাঠান
-            </a>
+            </button>
           </div>
         </div>
       </section>
 
       <NewYearPopup />
+      <FeedbackModal
+        isOpen={showFeedbackModal}
+        onClose={() => setShowFeedbackModal(false)}
+        initialCategory="পরামর্শ"
+      />
     </div>
   );
 }

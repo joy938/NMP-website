@@ -55,7 +55,7 @@ export default function PronamiPage() {
     setIsError(false);
     try {
       const [response, upcomingRes] = await Promise.all([
-        fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }),
+        fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
         fetch(`${UPCOMING_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
       ]);
 
@@ -78,6 +78,11 @@ export default function PronamiPage() {
             if (syncDefault) setSelectedYear(convertedYear);
           }
         }
+      }
+
+      if (!response || !response.ok) {
+        if (!silent) setIsError(true);
+        return;
       }
 
       const csvText = await response.text();

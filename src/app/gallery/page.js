@@ -4,7 +4,6 @@ import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import Loader from '@/components/Loader';
 
-// গুগল ড্রাইভ লিংককে সরাসরি ছবির সার্ভারের (lh3) লিংকে বদলায়, মাঝের redirect ধাপ থাকে না
 const formatImageUrl = (url, size = 'w400') => {
   if (!url) return '';
   const driveRegex = /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|thumbnail\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
@@ -20,6 +19,30 @@ const toBanglaDigits = (num) => {
   return String(num).replace(/\d/g, (d) => bn[d]);
 };
 
+const compressImageToBase64 = (file, maxWidth = 1600, quality = 0.8) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('ফাইল পড়া যায়নি।'));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('ছবি প্রসেস করা যায়নি।'));
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('ক্যানভাস তৈরি হয়নি।'));
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+
 const INITIAL_VISIBLE_COUNT = 12;
 
 export default function GalleryPage() {
@@ -28,7 +51,7 @@ export default function GalleryPage() {
   const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1oqiuDanj6k0jTiqPYzIdWe7nAVWuS1KPgOUNKjwOFiY/gviz/tq?tqx=out:csv&gid=0';
   const FORM_RESPONSES_CSV_URL = 'https://docs.google.com/spreadsheets/d/1oqiuDanj6k0jTiqPYzIdWe7nAVWuS1KPgOUNKjwOFiY/gviz/tq?tqx=out:csv&gid=1338216814';
   const GOOGLE_SHEET_EDIT_URL = 'https://docs.google.com/spreadsheets/d/1oqiuDanj6k0jTiqPYzIdWe7nAVWuS1KPgOUNKjwOFiY/edit?usp=sharing';
-  const PHOTO_UPLOAD_FORM_URL = 'https://forms.gle/9uzx4Vxryax699wVA';
+  const UPLOAD_SCRIPT_URL = process.env.NEXT_PUBLIC_GALLERY_UPLOAD_URL || '';
 
   const [selectedAlbum, setSelectedAlbum] = useState('সব ছবি');
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
@@ -47,6 +70,18 @@ export default function GalleryPage() {
   const [photos, setPhotos] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
+
+  // ইন-পেজ আপলোড মডাল স্টেট
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [uploadCaption, setUploadCaption] = useState('');
+  const [uploadAlbumOption, setUploadAlbumOption] = useState('সরস্বতী পূজা ২০২৭');
+  const [customAlbum, setCustomAlbum] = useState('');
+  const [uploadCredit, setUploadCredit] = useState('');
+  const [uploadPreview, setUploadPreview] = useState('');
+  const [uploadBase64, setUploadBase64] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState('');
+  const uploadInputRef = useRef(null);
 
   const fetchGalleryData = async (silent = false) => {
     if (!silent) setIsLoading(true);
@@ -104,7 +139,7 @@ export default function GalleryPage() {
         }
       }
 
-      const combined = [...parsedFormPhotos, ...parsedMainPhotos];
+      const combined = [...parsedMainPhotos, ...parsedFormPhotos];
       setPhotos(combined);
       try {
         localStorage.setItem('nmp_cache_gallery', JSON.stringify(combined));
@@ -143,6 +178,85 @@ export default function GalleryPage() {
     fetchGalleryData(hasCache);
   }, []);
 
+  const handleSelectUploadFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadStatus('ছবি অপ্টিমাইজ হচ্ছে...');
+    try {
+      const compressed = await compressImageToBase64(file, 1600, 0.8);
+      setUploadPreview(compressed);
+      setUploadBase64(compressed);
+      setUploadStatus('');
+    } catch (err) {
+      setUploadStatus(err.message || 'ছবি প্রসেস করা যায়নি।');
+    }
+  };
+
+  const resetUploadModal = () => {
+    setShowUploadModal(false);
+    setUploadCaption('');
+    setUploadAlbumOption('সরস্বতী পূজা ২০২৭');
+    setCustomAlbum('');
+    setUploadCredit('');
+    setUploadPreview('');
+    setUploadBase64('');
+    setUploadStatus('');
+    if (uploadInputRef.current) uploadInputRef.current.value = '';
+  };
+
+  const handleUploadSubmit = async (e) => {
+    e.preventDefault();
+    if (!UPLOAD_SCRIPT_URL) {
+      setUploadStatus('আপলোড URL সেট করা নেই (.env.local-এ NEXT_PUBLIC_GALLERY_UPLOAD_URL দিন)।');
+      return;
+    }
+    if (!uploadBase64) {
+      setUploadStatus('আগে একটি ছবি সিলেক্ট করুন।');
+      return;
+    }
+    const cleanCaption = uploadCaption.trim();
+    if (!cleanCaption) {
+      setUploadStatus('অনুগ্রহ করে একটি ক্যাপশন লিখুন।');
+      return;
+    }
+
+    const finalAlbum =
+      uploadAlbumOption === '__other__'
+        ? customAlbum.trim() || 'সাধারণ'
+        : uploadAlbumOption;
+
+    setIsUploading(true);
+    setUploadStatus('ড্রাইভ ও শিটে আপলোড হচ্ছে...');
+
+    try {
+      await fetch(UPLOAD_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          imageBase64: uploadBase64,
+          mimeType: 'image/jpeg',
+          caption: cleanCaption,
+          album: finalAlbum,
+          credit: uploadCredit.trim(),
+        }),
+      });
+
+      setUploadStatus('আপলোড পাঠানো হয়েছে! গ্যালারি আপডেট হচ্ছে...');
+      setSelectedAlbum('সব ছবি');
+      setVisibleCount((c) => Math.max(c, INITIAL_VISIBLE_COUNT));
+
+      setTimeout(async () => {
+        await fetchGalleryData(true);
+        resetUploadModal();
+      }, 1800);
+    } catch (err) {
+      setUploadStatus('আপলোডে সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const handleAlbumChange = (album) => {
     setSelectedAlbum(album);
     setVisibleCount(INITIAL_VISIBLE_COUNT);
@@ -180,7 +294,6 @@ export default function GalleryPage() {
     ? filteredPhotos.findIndex((p) => p.id === selectedImage.id)
     : -1;
 
-  // লাইটবক্স খোলা থাকলে পরের ছবিটি ব্যাকগ্রাউন্ডে প্রিলোড করা
   useEffect(() => {
     if (currentIndex === -1 || filteredPhotos.length <= 1) return;
     const nextPhoto = filteredPhotos[(currentIndex + 1) % filteredPhotos.length];
@@ -249,8 +362,6 @@ export default function GalleryPage() {
       <Navbar />
 
       <div className="max-w-6xl mx-auto py-3 sm:py-8 px-3 sm:px-4">
-        
-        {/* টপ বার */}
         <div className="flex flex-wrap justify-between items-center gap-1.5 sm:gap-2 mb-3 sm:mb-6">
           <Link href="/" className="inline-flex items-center text-red-600 hover:text-red-800 font-medium text-xs sm:text-sm">
             ← হোমে ফিরে যান
@@ -294,7 +405,6 @@ export default function GalleryPage() {
           </div>
         </div>
 
-        {/* হেডার ব্যানার + ছবি আপলোড বাটন (মোবাইলে কম্প্যাক্ট) */}
         <div className="bg-gradient-to-r from-red-700 via-amber-600 to-red-700 text-white p-4 sm:p-7 md:p-9 rounded-2xl sm:rounded-3xl shadow-lg mb-4 sm:mb-8 text-center">
           <h1 className="text-2xl sm:text-3xl md:text-5xl font-black tracking-tight">
             ফটো গ্যালারি
@@ -303,18 +413,16 @@ export default function GalleryPage() {
             আমাদের নবীন মহাজন পাড়ার সকল পূজা ও মহোৎসবের আনন্দঘন মুহূর্তের আলোকচিত্রমালা।
           </p>
           <div className="mt-3 sm:mt-5">
-            <a
-              href={PHOTO_UPLOAD_FORM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-red-700 hover:bg-amber-50 font-bold text-xs sm:text-sm px-4 py-2 sm:px-5 sm:py-2.5 rounded-full shadow-md transition active:scale-95"
+            <button
+              type="button"
+              onClick={() => setShowUploadModal(true)}
+              className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-red-700 hover:bg-amber-50 font-bold text-xs sm:text-sm px-4 py-2 sm:px-5 sm:py-2.5 rounded-full shadow-md transition active:scale-95 cursor-pointer"
             >
               <span>📸</span> আপনার তোলা ছবি যোগ করুন
-            </a>
+            </button>
           </div>
         </div>
 
-        {/* অ্যালবাম ফিল্টার */}
         <div className="w-fit max-w-full mx-auto flex items-center gap-1.5 sm:gap-2 mb-4 sm:mb-8 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {albums.map((album) => {
             const isActive = selectedAlbum === album;
@@ -334,14 +442,13 @@ export default function GalleryPage() {
           })}
         </div>
 
-        {/* ছবি গ্রিড (সিনেম্যাটিক গ্রেডিয়েন্ট কার্ড) */}
         {isLoading ? (
           <div className="py-20 text-center text-gray-500 text-sm flex flex-col items-center gap-2">
             <Loader />
           </div>
         ) : isError ? (
           <div className="py-12 text-center text-red-600 text-sm">
-            গুগল শিট লোড করতে সমস্যা হয়েছে। শিটটির শেয়ারিং পারমিশন 'Anyone with the link' আছে কি না চেক করুন।
+            গুগল শিট লোড করতে সমস্যা হয়েছে। শিটটির শেয়ারিং পারমিশন &apos;Anyone with the link&apos; আছে কি না চেক করুন।
           </div>
         ) : filteredPhotos.length === 0 ? (
           <div className="bg-white p-12 text-center text-gray-400 rounded-2xl border border-gray-200 text-sm">
@@ -378,13 +485,11 @@ export default function GalleryPage() {
                       }`}
                     />
 
-                    {/* সিনেম্যাটিক নিচের ডার্ক গ্রেডিয়েন্ট ওভারলে */}
                     <div
                       aria-hidden="true"
                       className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none"
                     />
 
-                    {/* ওপরের বাম ও ডান ব্যাজ */}
                     <span className="absolute top-3 left-3 bg-black/55 backdrop-blur-md border border-white/15 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">
                       {photo.album}
                     </span>
@@ -394,19 +499,17 @@ export default function GalleryPage() {
                       </span>
                     )}
 
-                    {/* ছবির ভেতর নিচে ক্যাপশন ও ক্রেডিট */}
                     <div className="absolute inset-x-0 bottom-0 p-4 pr-14 text-white">
                       <h3 className="font-bold text-sm leading-snug line-clamp-2 drop-shadow-sm">
                         {photo.caption}
                       </h3>
                       {photo.credit && (
                         <p className="text-[11px] text-amber-200 font-medium mt-1 drop-shadow-sm">
-                          📷 সৌজন্যে: {photo.credit}
+                          photo credit : &quot;{photo.credit}&quot;
                         </p>
                       )}
                     </div>
 
-                    {/* বড় করে দেখার আইকন */}
                     <span
                       className="absolute bottom-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white text-sm flex items-center justify-center shadow-md group-hover:bg-red-600 group-hover:border-red-500 group-hover:scale-110 transition duration-200"
                       title="বড় করে দেখুন"
@@ -434,8 +537,112 @@ export default function GalleryPage() {
             )}
           </>
         )}
-
       </div>
+
+      {/* ইন-পেজ ছবি আপলোড মডাল */}
+      {showUploadModal && (
+        <div
+          className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={resetUploadModal}
+        >
+          <div
+            className="bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl border border-amber-200 my-auto max-h-[92vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-black text-red-700">📸 ছবি যোগ করুন</h3>
+              <button
+                type="button"
+                onClick={resetUploadModal}
+                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleUploadSubmit} className="space-y-3">
+              <label className="block border-2 border-dashed border-amber-300 hover:border-red-500 rounded-2xl p-4 text-center cursor-pointer bg-amber-50/50 transition">
+                {uploadPreview ? (
+                  <img
+                    src={uploadPreview}
+                    alt="প্রিভিউ"
+                    className="w-full h-44 object-cover rounded-xl"
+                  />
+                ) : (
+                  <div className="py-6 text-sm text-gray-600">
+                    <div className="text-2xl mb-1">🖼️</div>
+                    ছবি বেছে নিন (অটো কম্প্রেস হবে)
+                  </div>
+                )}
+                <input
+                  ref={uploadInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleSelectUploadFile}
+                />
+              </label>
+
+              <input
+                type="text"
+                placeholder="কয়েক শব্দের ক্যাপশন, যেমন: মায়ের প্রতিমা"
+                value={uploadCaption}
+                onChange={(e) => setUploadCaption(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-red-600"
+              />
+
+              <select
+                value={uploadAlbumOption}
+                onChange={(e) => setUploadAlbumOption(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-red-600 bg-white"
+              >
+                <option value="সরস্বতী পূজা ২০২৭">সরস্বতী পূজা ২০২৭</option>
+                <option value="বাসন্তী পূজা ২০২৭">বাসন্তী পূজা ২০২৭</option>
+                <option value="__other__">+ অন্যান্য</option>
+              </select>
+
+              {uploadAlbumOption === '__other__' && (
+                <input
+                  type="text"
+                  placeholder="নিজের মতো পূজা ও বছর লিখুন (যেমন: কার্তিক পূজা ২০২৬)"
+                  value={customAlbum}
+                  onChange={(e) => setCustomAlbum(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-amber-300 text-sm outline-none focus:border-red-600 bg-amber-50/40"
+                />
+              )}
+
+              <input
+                type="text"
+                placeholder="আপনার নাম (ঐচ্ছিক)"
+                value={uploadCredit}
+                onChange={(e) => setUploadCredit(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-red-600"
+              />
+
+              {uploadStatus && (
+                <p className="text-xs font-semibold text-center text-red-700">{uploadStatus}</p>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={resetUploadModal}
+                  className="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold cursor-pointer"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUploading}
+                  className="flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+                >
+                  {isUploading ? 'আপলোড হচ্ছে...' : 'আপলোড করুন'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ফুলস্ক্রিন ভিউ */}
       {selectedImage && (
@@ -506,7 +713,7 @@ export default function GalleryPage() {
               </span>
               {selectedImage.credit && (
                 <p className="text-xs text-amber-200 mt-1 font-medium">
-                  📷 সৌজন্যে: {selectedImage.credit}
+                  photo credit : &quot;{selectedImage.credit}&quot;
                 </p>
               )}
             </div>
@@ -533,7 +740,7 @@ export default function GalleryPage() {
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
             <h3 className="text-lg font-bold text-gray-800 mb-1">অ্যাডমিন প্রবেশ</h3>
             <p className="text-xs text-gray-500 mb-4">গুগল শিট খুলতে ৪ ডিজিটের পিন লিখুন।</p>
-            
+
             <form onSubmit={handleAdminLogin}>
               <input
                 type="password"
@@ -546,7 +753,7 @@ export default function GalleryPage() {
                 autoFocus
               />
               {pinError && <p className="text-xs text-red-600 mb-3">{pinError}</p>}
-              
+
               <div className="flex gap-2 justify-end mt-4">
                 <button
                   type="button"

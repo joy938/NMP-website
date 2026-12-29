@@ -88,7 +88,7 @@ export default function SchedulePage() {
     setIsError(false);
     try {
       const [response, upcomingRes, yearlyRes] = await Promise.all([
-        fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }),
+        fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
         fetch(`${UPCOMING_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
         fetch(`${YEARLY_SCHEDULE_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
       ]);
@@ -130,6 +130,11 @@ export default function SchedulePage() {
         }
         setYearlyDates(parsedYearly);
         setMantras(parsedMantras);
+      }
+
+      if (!response || !response.ok) {
+        setIsError(true);
+        return;
       }
 
       const csvText = await response.text();
@@ -490,7 +495,7 @@ export default function SchedulePage() {
             <div className="bg-gradient-to-r from-red-700 to-amber-600 text-white p-4 sm:p-5 flex items-center justify-between">
               <div>
                 <h3 className="text-base sm:text-lg font-extrabold">পুষ্পাঞ্জলি ও প্রণাম মন্ত্র</h3>
-                <p className="text-[11px] sm:text-xs text-amber-100">অঞ্জলি দেওয়ার সময় ফোনে দেখে পড়ুন</p>
+                <p className="text-[11px] sm:text-xs text-amber-100">অঞ্জলি দেওয়ার সময় ফোনে দেখে পড়ুন</p>
               </div>
               <button
                 onClick={() => setShowMantraModal(false)}

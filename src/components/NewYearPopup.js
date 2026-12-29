@@ -6,6 +6,25 @@ const NMP_NY_STARTS_AT = new Date('2026-12-25T00:00:00+06:00').getTime();
 const NMP_NY_EXPIRES_AT = new Date('2027-01-09T23:59:59+06:00').getTime();
 const NMP_NY_DISMISS_KEY = 'nmp_newyear_2027_dismissed_dhaka';
 const SPARK_COLORS = ['#fde047', '#38bdf8', '#f472b6', '#ffffff'];
+const GALADA_FONT_URL =
+  'https://fonts.googleapis.com/css2?family=Galada&subset=bengali&display=swap';
+
+function ensureGaladaFontLoaded() {
+  if (typeof document === 'undefined') return Promise.resolve();
+  if (!document.getElementById('nmp-galada-font-link')) {
+    const link = document.createElement('link');
+    link.id = 'nmp-galada-font-link';
+    link.rel = 'stylesheet';
+    link.href = GALADA_FONT_URL;
+    document.head.appendChild(link);
+  }
+  if (!document.fonts?.load) return Promise.resolve();
+  return Promise.allSettled([
+    document.fonts.load('400 72px "Galada"'),
+    document.fonts.load('700 36px "Hind Siliguri"'),
+    document.fonts.ready,
+  ]);
+}
 
 function getDhakaDateKey() {
   try {
@@ -265,7 +284,7 @@ export default function NewYearPopup() {
     const cleanName = name.trim();
     const msg = message.trim() || 'আনন্দে রঙিন হয়ে উঠুক আপনার ২০২৭ সাল';
     const sender = cleanName ? ` — ${cleanName}` : '';
-    return `শুভ নববর্ষ ২০২৭! ${msg}${sender} (${placeLabel})`;
+    return `“${msg}”${sender} • শুভ নববর্ষ ২০২৭ (${placeLabel})`;
   };
 
   const renderCard = () => {
@@ -333,17 +352,20 @@ export default function NewYearPopup() {
     ctx.fillText('✦ HAPPY NEW YEAR 2027 ✦', W / 2, 124);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 104px "Anek Bangla", "Hind Siliguri", sans-serif';
+    ctx.font = '800 104px "Hind Siliguri", sans-serif';
     ctx.fillText('শুভ নববর্ষ', W / 2, 255);
 
     ctx.fillStyle = '#f59e0b';
-    ctx.font = '800 132px "Anek Bangla", "Hind Siliguri", sans-serif';
+    ctx.font = '800 132px "Hind Siliguri", sans-serif';
     ctx.fillText('২০২৭', W / 2, 412);
 
     const cleanName = name.trim();
-    const msg = message.trim() || 'আনন্দে রঙিন হয়ে উঠুক আপনার ২০২৭ সাল';
+    const rawMsg = message.trim() || 'আনন্দে রঙিন হয়ে উঠুক আপনার ২০২৭ সাল';
+    const quoteText = `“${rawMsg}”`;
+    const signatureText = cleanName ? `— ${cleanName}` : '';
     const placeLabel = place.trim() || 'নবীন মহাজন পাড়া';
     const photo = userPhotoRef.current;
+    const nameFontStack = '"Galada", "Hind Siliguri", sans-serif';
 
     if (photo) {
       const photoW = 320;
@@ -371,18 +393,19 @@ export default function NewYearPopup() {
       ctx.stroke();
 
       ctx.textAlign = 'left';
-      if (cleanName) {
-        ctx.fillStyle = '#fde047';
-        fitTextFont(ctx, cleanName, 460, 74, 34, '"Galada", "Anek Bangla", "Hind Siliguri", sans-serif');
-        ctx.fillText(cleanName, 485, 715);
-      }
-
-      ctx.font = '700 34px "Hind Siliguri", sans-serif';
-      const msgLines = wrapTwoLines(ctx, msg, 460, 2);
+      ctx.font = '700 36px "Hind Siliguri", sans-serif';
+      const msgLines = wrapTwoLines(ctx, quoteText, 460, 2);
       ctx.fillStyle = '#f8fafc';
       msgLines.forEach((line, idx) => {
-        ctx.fillText(line, 485, (cleanName ? 782 : 715) + idx * 46);
+        ctx.fillText(line, 485, 695 + idx * 50);
       });
+
+      if (signatureText) {
+        ctx.fillStyle = '#fde047';
+        fitTextFont(ctx, signatureText, 460, 68, 34, nameFontStack);
+        const sigY = 695 + msgLines.length * 50 + 48;
+        ctx.fillText(signatureText, 485, Math.min(sigY, 895));
+      }
     } else {
       ctx.save();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
@@ -395,18 +418,19 @@ export default function NewYearPopup() {
       ctx.restore();
 
       ctx.textAlign = 'center';
-      if (cleanName) {
-        ctx.fillStyle = '#fde047';
-        fitTextFont(ctx, cleanName, 740, 88, 40, '"Galada", "Anek Bangla", "Hind Siliguri", sans-serif');
-        ctx.fillText(cleanName, W / 2, 715);
-      }
-
-      ctx.font = '700 40px "Hind Siliguri", sans-serif';
-      const msgLines = wrapTwoLines(ctx, msg, 740, 2);
+      ctx.font = '700 44px "Hind Siliguri", sans-serif';
+      const msgLines = wrapTwoLines(ctx, quoteText, 740, 2);
       ctx.fillStyle = '#f8fafc';
       msgLines.forEach((line, idx) => {
-        ctx.fillText(line, W / 2, (cleanName ? 812 : 745) + idx * 54);
+        ctx.fillText(line, W / 2, 705 + idx * 58);
       });
+
+      if (signatureText) {
+        ctx.fillStyle = '#fde047';
+        fitTextFont(ctx, signatureText, 740, 84, 42, nameFontStack);
+        const sigY = 705 + msgLines.length * 58 + 64;
+        ctx.fillText(signatureText, W / 2, Math.min(sigY, 945));
+      }
     }
 
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
@@ -424,12 +448,15 @@ export default function NewYearPopup() {
 
   useEffect(() => {
     if (!makerOpen) return;
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(renderCard).catch(renderCard);
-    } else {
-      renderCard();
-    }
-  });
+    let cancelled = false;
+    const draw = () => {
+      if (!cancelled) renderCard();
+    };
+    ensureGaladaFontLoaded().then(draw).catch(draw);
+    return () => {
+      cancelled = true;
+    };
+  }, [makerOpen, name, message, place, hasPhoto, zoom, offsetY]);
 
   const handleClose = () => {
     stopSparks();
@@ -797,7 +824,7 @@ export default function NewYearPopup() {
           justify-content: center;
         }
         .nmp-ny-badge strong {
-          font-family: 'Anek Bangla', 'Hind Siliguri', sans-serif;
+          font-family: 'Hind Siliguri', sans-serif;
           font-size: 38px;
           line-height: 1.05;
           color: #fde047;
